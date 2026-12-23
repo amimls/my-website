@@ -1,0 +1,3582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎯 英语单词打地鼠</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Comic Sans MS', 'Microsoft YaHei', cursive;
+    background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.game-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 10px;
+}
+.header {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    text-align: center;
+}
+.header h1 {
+    font-size: clamp(1.2rem, 4vw, 1.8rem);
+    color: #ff6b6b;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 8px;
+}
+.stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+.stat-item {
+    background: linear-gradient(135deg, #ffecd2, #fcb69f);
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+    font-weight: bold;
+    color: #5a3e1b;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+.stat-item.gold { background: linear-gradient(135deg, #ffd700, #ffb347); }
+.stat-item.combo { background: linear-gradient(135deg, #ff9a9e, #fecfef); }
+.stat-item.timer { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+.word-display {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 15px;
+    border-radius: 15px;
+    margin: 10px 0;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+.word-display .word {
+    font-size: clamp(1.5rem, 6vw, 2.5rem);
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+.word-display .phonetic {
+    font-size: clamp(0.8rem, 3vw, 1.1rem);
+    opacity: 0.9;
+    margin-top: 5px;
+}
+.sound-btn {
+    background: #ff6b6b;
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+}
+.sound-btn:active { transform: scale(0.95); }
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 10px 0;
+}
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 15px;
+    font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+.btn:active { transform: scale(0.95); }
+.btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+.btn-success { background: linear-gradient(135deg, #56ab2f, #a8e063); color: white; }
+.btn-warning { background: linear-gradient(135deg, #f7971e, #ffd200); color: #5a3e1b; }
+.btn-info { background: linear-gradient(135deg, #36d1dc, #5b86e5); color: white; }
+.btn-danger { background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; }
+.game-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 15px;
+    background: rgba(139, 195, 74, 0.3);
+    border-radius: 20px;
+    margin: 10px 0;
+    box-shadow: inset 0 4px 20px rgba(0,0,0,0.1);
+}
+.hole {
+    position: relative;
+    aspect-ratio: 1;
+    background: radial-gradient(ellipse at center, #5d4037 0%, #3e2723 70%, #212121 100%);
+    border-radius: 50%;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: inset 0 -5px 15px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.2);
+}
+.hole::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    right: 10%;
+    height: 30%;
+    background: radial-gradient(ellipse at center, #4e342e 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: 1;
+}
+.mole {
+    position: absolute;
+    bottom: -80%;
+    left: 5%;
+    right: 5%;
+    height: 85%;
+    transition: bottom 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 2;
+}
+.mole.up { bottom: 5%; }
+.mole-body {
+    width: 75%;
+    height: 70%;
+    border-radius: 40% 40% 50% 50%;
+    position: relative;
+    box-shadow: inset -5px -5px 15px rgba(0,0,0,0.2);
+}
+.mole-face {
+    position: absolute;
+    top: 20%;
+    left: 10%;
+    right: 10%;
+    height: 50%;
+}
+.mole-eye {
+    width: 12px;
+    height: 12px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 20%;
+}
+.mole-eye::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: #333;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+}
+.mole-eye.left { left: 20%; }
+.mole-eye.right { right: 20%; }
+.mole-nose {
+    width: 10px;
+    height: 8px;
+    background: #ff6b6b;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+.mole-mouth {
+    width: 20px;
+    height: 10px;
+    border: 2px solid #333;
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+.mole-cheek {
+    width: 15px;
+    height: 12px;
+    background: rgba(255,107,107,0.4);
+    border-radius: 50%;
+    position: absolute;
+    top: 45%;
+}
+.mole-cheek.left { left: 5%; }
+.mole-cheek.right { right: 5%; }
+.mole-hat {
+    width: 50%;
+    height: 20%;
+    background: #e74c3c;
+    border-radius: 10px 10px 0 0;
+    position: absolute;
+    top: -5%;
+    left: 25%;
+}
+.mole-sign {
+    background: white;
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 4px 6px;
+    font-size: clamp(0.6rem, 2.2vw, 0.85rem);
+    font-weight: bold;
+    color: #333;
+    text-align: center;
+    margin-bottom: 2px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    max-width: 90%;
+    word-break: break-all;
+    line-height: 1.2;
+}
+/* 皮肤样式 */
+.skin-0 .mole-body { background: linear-gradient(135deg, #8d6e63, #6d4c41); }
+.skin-1 .mole-body { background: linear-gradient(135deg, #66bb6a, #43a047); }
+.skin-2 .mole-body { background: linear-gradient(135deg, #42a5f5, #1e88e5); }
+.skin-3 .mole-body { background: linear-gradient(135deg, #ab47bc, #8e24aa); }
+.skin-4 .mole-body { background: linear-gradient(135deg, #ffa726, #fb8c00); }
+.skin-5 .mole-body { background: linear-gradient(135deg, #ec407a, #d81b60); }
+.skin-6 .mole-body { background: linear-gradient(135deg, #26c6da, #00acc1); }
+.skin-7 .mole-body { background: linear-gradient(135deg, #ffee58, #fdd835); }
+.skin-8 .mole-body { background: linear-gradient(135deg, #ef5350, #e53935); }
+
+.hit-effect {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2rem;
+    z-index: 10;
+    pointer-events: none;
+    animation: hitPop 0.6s ease-out forwards;
+}
+@keyframes hitPop {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+    50% { transform: translate(-50%, -80%) scale(1.3); opacity: 1; }
+    100% { transform: translate(-50%, -120%) scale(1); opacity: 0; }
+}
+.timer-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 4px;
+    margin: 10px 0;
+    overflow: hidden;
+}
+.timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #56ab2f, #a8e063);
+    border-radius: 4px;
+    transition: width linear;
+}
+.progress-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+    margin: 5px 0;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff6b6b, #ffd93d);
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+.modal {
+    background: white;
+    border-radius: 25px;
+    padding: 25px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.modal h2 { color: #ff6b6b; margin-bottom: 15px; font-size: 1.5rem; }
+.modal p { color: #666; margin-bottom: 10px; line-height: 1.6; }
+.wrong-list {
+    text-align: left;
+    background: #fff3f3;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 10px 0;
+    max-height: 200px;
+    overflow-y: auto;
+}
+.wrong-item {
+    padding: 5px 0;
+    border-bottom: 1px solid #ffe0e0;
+    font-size: 0.9rem;
+}
+.skin-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 10px 0;
+}
+.skin-option {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.3s;
+}
+.skin-option.active { border-color: #ff6b6b; transform: scale(1.2); }
+.skin-option:nth-child(1) { background: linear-gradient(135deg, #8d6e63, #6d4c41); }
+.skin-option:nth-child(2) { background: linear-gradient(135deg, #66bb6a, #43a047); }
+.skin-option:nth-child(3) { background: linear-gradient(135deg, #42a5f5, #1e88e5); }
+.skin-option:nth-child(4) { background: linear-gradient(135deg, #ab47bc, #8e24aa); }
+.skin-option:nth-child(5) { background: linear-gradient(135deg, #ffa726, #fb8c00); }
+.skin-option:nth-child(6) { background: linear-gradient(135deg, #ec407a, #d81b60); }
+.skin-option:nth-child(7) { background: linear-gradient(135deg, #26c6da, #00acc1); }
+.skin-option:nth-child(8) { background: linear-gradient(135deg, #ffee58, #fdd835); }
+.skin-option:nth-child(9) { background: linear-gradient(135deg, #ef5350, #e53935); }
+.grade-selector {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 8px 0;
+}
+.grade-btn {
+    padding: 6px 14px;
+    border: 2px solid #667eea;
+    background: white;
+    color: #667eea;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.85rem;
+    transition: all 0.3s;
+}
+.grade-btn.active {
+    background: #667eea;
+    color: white;
+    transform: scale(1.05);
+}
+.celebration {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 2000;
+}
+.confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    animation: confettiFall 3s linear forwards;
+}
+@keyframes confettiFall {
+    0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+.floating-score {
+    position: fixed;
+    font-size: 1.5rem;
+    font-weight: bold;
+    pointer-events: none;
+    z-index: 100;
+    animation: floatUp 1s ease-out forwards;
+}
+@keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+}
+.locked-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    color: white;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+.level-indicator {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    margin: 8px 0;
+}
+.level-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.8rem;
+    background: #ddd;
+    color: #999;
+}
+.level-dot.current { background: #ff6b6b; color: white; animation: pulse 1s infinite; }
+.level-dot.completed { background: #56ab2f; color: white; }
+.level-dot.locked { background: #999; }
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+@media (max-width: 480px) {
+    .game-board { gap: 8px; padding: 10px; }
+    .mole-sign { font-size: 0.55rem; padding: 2px 4px; }
+}
+</style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <h1>🎯 英语单词打地鼠</h1>
+        <div class="grade-selector">
+    <div class="grade-btn" data-grade="1">一年级</div>
+    <div class="grade-btn" data-grade="2">二年级</div>
+    <div class="grade-btn" data-grade="3">三年级</div>
+    <div class="grade-btn" data-grade="4">四年级</div>
+    <div class="grade-btn" data-grade="5">五年级</div>
+    <div class="grade-btn active" data-grade="6">六年级</div>
+</div>
+        <div class="stats-bar">
+            <div class="stat-item gold">🪙 <span id="gold">0</span></div>
+            <div class="stat-item">⭐ 最高: <span id="highScore">0</span></div>
+            <div class="stat-item combo">🔥 <span id="combo">0</span></div>
+            <div class="stat-item">✅ <span id="accuracy">0</span>%</div>
+            <div class="stat-item timer">⏱ <span id="elapsed">0</span>s</div>
+        </div>
+        <div class="level-indicator">
+            <div class="level-dot current" id="level1">1</div>
+            <div class="level-dot locked" id="level2">2</div>
+            <div class="level-dot locked" id="level3">3</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="word-display">
+        <div class="word" id="currentWord">READY</div>
+        <div class="phonetic" id="currentPhonetic"></div>
+        <button class="sound-btn" id="soundBtn">🔊 听发音</button>
+    </div>
+
+    <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+
+    <div class="controls">
+        <button class="btn btn-primary" id="startBtn">🎮 开始游戏</button>
+        <button class="btn btn-success" id="skinBtn">🎨 换皮肤</button>
+        <button class="btn btn-warning" id="wrongBtn">📝 错词本(<span id="wrongCount">0</span>)</button>
+        <button class="btn btn-info" id="helpBtn">❓ 帮助</button>
+    </div>
+
+    <div class="game-board" id="gameBoard">
+        <!-- 9个洞 -->
+    </div>
+</div>
+
+<div class="celebration" id="celebration"></div>
+
+<script>
+// ========== 词库（小学1-6年级核心词汇） ==========
+const wordBank = {
+   1: [
+        {en:"hello (hi)", zh:"你好", phonetic:"/həˈləʊ/"},
+ {en:"aah", zh:"啊", phonetic:"/ɑː/"},
+ {en:"ooh", zh:"嗬", phonetic:"/uː/"},
+ {en:"I", zh:"我", phonetic:"/aɪ/"},
+ {en:"am (I'm = I am)", zh:"是（我是）", phonetic:"/æm/"},
+ {en:"goodbye (bye)", zh:"再见", phonetic:"/ˌɡʊdˈbaɪ/"},
+ {en:"How are you?", zh:"你好么？你好！", phonetic:"/haʊ ɑː juː/"},
+ {en:"*woof", zh:"（狗发出的）吠声", phonetic:"/wʊf/"},
+ {en:"no", zh:"不，不是", phonetic:"/nəʊ/"},
+ {en:"yes", zh:"是，是的", phonetic:"/jes/"},
+ {en:"sorry", zh:"对不起", phonetic:"/ˈsɒri/"},
+ {en:"fine", zh:"（身体）很好", phonetic:"/faɪn/"},
+ {en:"thank", zh:"谢谢", phonetic:"/θæŋk/"},
+ {en:"you", zh:"你；你们", phonetic:"/juː/"},
+ {en:"what", zh:"什么", phonetic:"/wɒt/"},
+ {en:"is (what's = what is)", zh:"是（是什么）", phonetic:"/ɪz/"},
+ {en:"your", zh:"你的；你们的", phonetic:"/jɔː(r)/"},
+ {en:"name", zh:"名字", phonetic:"/neɪm/"},
+ {en:"please", zh:"请", phonetic:"/pliːz/"},
+ {en:"ha ha", zh:"哈哈", phonetic:"/hɑː hɑː/"},
+ {en:"good", zh:"好的", phonetic:"/ɡʊd/"},
+ {en:"morning", zh:"早晨，上午", phonetic:"/ˈmɔːnɪŋ/"},
+ {en:"Ms", zh:"女士", phonetic:"/mɪz/"},
+ {en:"my", zh:"我的", phonetic:"/maɪ/"},
+ {en:"bird", zh:"鸟", phonetic:"/bɜːd/"},
+ {en:"*tweet", zh:"（鸟）啾啾的叫声", phonetic:"/twiːt/"},
+ {en:"a(n)", zh:"一个，一", phonetic:"/ə/"},
+ {en:"boy", zh:"男孩", phonetic:"/bɔɪ/"},
+ {en:"girl", zh:"女孩", phonetic:"/ɡɜːl/"},
+ {en:"whoops", zh:"哎哟", phonetic:"/wʊps/"},
+ {en:"afternoon", zh:"下午", phonetic:"/ˌɑːftəˈnuːn/"},
+ {en:"panda", zh:"熊猫", phonetic:"/ˈpændə/"},
+ {en:"sit", zh:"坐", phonetic:"/sɪt/"},
+ {en:"down", zh:"向下", phonetic:"/daʊn/"},
+ {en:"stand", zh:"站", phonetic:"/stænd/"},
+ {en:"up", zh:"向上", phonetic:"/ʌp/"},
+ {en:"open", zh:"打开", phonetic:"/ˈəʊpən/"},
+ {en:"the", zh:"这（那）个；这（那）些", phonetic:"/ðə/"},
+ {en:"window", zh:"窗户", phonetic:"/ˈwɪndəʊ/"},
+ {en:"door", zh:"门", phonetic:"/dɔː(r)/"},
+ {en:"See you!", zh:"再见！", phonetic:"/siː juː/"},
+ {en:"point", zh:"指", phonetic:"/pɔɪnt/"},
+ {en:"to", zh:"向……", phonetic:"/tuː/"},
+ {en:"Aargh", zh:"啊", phonetic:"/ɑːɡ/"},
+ {en:"desk", zh:"书桌", phonetic:"/desk/"},
+ {en:"chair", zh:"椅子", phonetic:"/tʃeə(r)/"},
+ {en:"it", zh:"它", phonetic:"/ɪt/"},
+ {en:"it's = it is", zh:"它是", phonetic:"/ɪts/"},
+ {en:"red", zh:"红色；红色的", phonetic:"/red/"},
+ {en:"aha", zh:"啊哈", phonetic:"/ɑːˈhɑː/"},
+ {en:"blue", zh:"蓝色；蓝色的", phonetic:"/bluː/"},
+ {en:"wow", zh:"呀，哇", phonetic:"/waʊ/"},
+ {en:"yellow", zh:"黄色；黄色的", phonetic:"/ˈjeləʊ/"},
+ {en:"oh", zh:"噢，哦", phonetic:"/əʊ/"},
+ {en:"colour", zh:"颜色", phonetic:"/ˈkʌlə(r)/"},
+ {en:"green", zh:"绿色；绿色的", phonetic:"/ɡriːn/"},
+ {en:"now", zh:"现在", phonetic:"/naʊ/"},
+ {en:"black", zh:"黑色；黑色的", phonetic:"/blæk/"},
+ {en:"white", zh:"白色；白色的", phonetic:"/waɪt/"},
+ {en:"dog", zh:"狗", phonetic:"/dɒɡ/"},
+ {en:"cat", zh:"猫", phonetic:"/kæt/"},
+ {en:"and", zh:"和", phonetic:"/ænd/"},
+ {en:"hey", zh:"嘿，喂", phonetic:"/heɪ/"},
+ {en:"look", zh:"看", phonetic:"/lʊk/"},
+ {en:"orange", zh:"橙色；橙色的", phonetic:"/ˈɒrɪndʒ/"},
+ {en:"this", zh:"这个", phonetic:"/ðɪs/"},
+ {en:"our", zh:"我们的", phonetic:"/ˈaʊə(r)/"},
+ {en:"teacher", zh:"教师", phonetic:"/ˈtiːtʃə(r)/"},
+ {en:"school", zh:"学校", phonetic:"/skuːl/"},
+ {en:"classroom", zh:"教室", phonetic:"/ˈklɑːsruːm/"},
+ {en:"Nice to meet you.", zh:"见到你真高兴。", phonetic:"/naɪs tə miːt juː/"},
+ {en:"child", zh:"小孩，儿童", phonetic:"/tʃaɪld/"},
+ {en:"that", zh:"那个", phonetic:"/ðæt/"},
+ {en:"bag", zh:"包", phonetic:"/bæɡ/"},
+ {en:"schoolbag", zh:"书包", phonetic:"/ˈskuːlbæɡ/"},
+ {en:"book", zh:"书", phonetic:"/bʊk/"},
+ {en:"pen", zh:"钢笔", phonetic:"/pen/"},
+ {en:"pencil", zh:"铅笔", phonetic:"/ˈpensl/"},
+ {en:"ruler", zh:"直尺", phonetic:"/ˈruːlə(r)/"},
+ {en:"eraser", zh:"橡皮", phonetic:"/ɪˈreɪzə(r)/"},
+ {en:"*pencil case", zh:"铅笔盒", phonetic:"/ˈpensl keɪs/"},
+ {en:"crayon", zh:"蜡笔", phonetic:"/ˈkreɪən/"},
+ {en:"new", zh:"新的", phonetic:"/njuː/"},
+ {en:"kite", zh:"风筝", phonetic:"/kaɪt/"},
+ {en:"or", zh:"或者", phonetic:"/ɔː(r)/"},
+ {en:"not (isn't = is not)", zh:"不（不是）", phonetic:"/nɒt/"},
+ {en:"monkey", zh:"猴子", phonetic:"/ˈmʌŋki/"},
+ {en:"monster", zh:"怪物", phonetic:"/ˈmɒnstə(r)/"},
+ {en:"help", zh:"救命（呼救用语）", phonetic:"/help/"},
+ {en:"house", zh:"房屋，住宅", phonetic:"/haʊs/"},
+ {en:"box", zh:"箱，盒", phonetic:"/bɒks/"},
+ {en:"how many", zh:"多少", phonetic:"/haʊ ˈmeni/"},
+ {en:"one", zh:"一", phonetic:"/wʌn/"},
+ {en:"two", zh:"二", phonetic:"/tuː/"},
+ {en:"three", zh:"三", phonetic:"/θriː/"},
+ {en:"four", zh:"四", phonetic:"/fɔː(r)/"},
+ {en:"count", zh:"数", phonetic:"/kaʊnt/"},
+ {en:"say", zh:"说", phonetic:"/seɪ/"},
+ {en:"five", zh:"五", phonetic:"/faɪv/"},
+ {en:"six", zh:"六", phonetic:"/sɪks/"},
+ {en:"seven", zh:"七", phonetic:"/ˈsevn/"},
+ {en:"eight", zh:"八", phonetic:"/eɪt/"},
+ {en:"nine", zh:"九", phonetic:"/naɪn/"},
+ {en:"ten", zh:"十", phonetic:"/ten/"},
+ {en:"pink", zh:"粉色；粉色的", phonetic:"/pɪŋk/"},
+ {en:"ball", zh:"球", phonetic:"/bɔːl/"},
+ {en:"so", zh:"这么，那么", phonetic:"/səʊ/"},
+ {en:"many", zh:"许多", phonetic:"/ˈmeni/"},
+ {en:"brown", zh:"棕色；棕色的", phonetic:"/braʊn/"},
+ {en:"how old", zh:"多大", phonetic:"/haʊ əʊld/"},
+ {en:"are", zh:"是", phonetic:"/ɑː(r)/"},
+ {en:"too", zh:"也", phonetic:"/tuː/"},
+ {en:"happy", zh:"快乐的", phonetic:"/ˈhæpi/"},
+ {en:"birthday", zh:"生日", phonetic:"/ˈbɜːθdeɪ/"},
+ {en:"but", zh:"但是，可是", phonetic:"/bʌt/"},
+ {en:"for", zh:"为，给，对", phonetic:"/fɔː(r)/"},
+ {en:"You're welcome!", zh:"不客气！", phonetic:"/jɔː ˈwelkəm/"},
+ {en:"father", zh:"父亲", phonetic:"/ˈfɑːðə(r)/"},
+ {en:"*daddy", zh:"爸爸", phonetic:"/ˈdædi/"},
+ {en:"mother", zh:"母亲", phonetic:"/ˈmʌðə(r)/"},
+ {en:"grandpa", zh:"祖父；外祖父", phonetic:"/ˈɡrænpɑː/"},
+ {en:"grandma", zh:"祖母；外祖母", phonetic:"/ˈɡrænmɑː/"},
+ {en:"friend", zh:"朋友", phonetic:"/frend/"},
+ {en:"his", zh:"他的", phonetic:"/hɪz/"},
+ {en:"car", zh:"汽车，轿车", phonetic:"/kɑː(r)/"},
+ {en:"sister", zh:"姐妹", phonetic:"/ˈsɪstə(r)/"},
+ {en:"brother", zh:"兄弟", phonetic:"/ˈbrʌðə(r)/"},
+ {en:"her", zh:"她的", phonetic:"/hɜː(r)/"},
+ {en:"he (he's = he is)", zh:"他（他是）", phonetic:"/hiː/"},
+ {en:"doctor", zh:"医生", phonetic:"/ˈdɒktə(r)/"},
+ {en:"she (she's = she is)", zh:"她（她是）", phonetic:"/ʃiː/"},
+ {en:"me", zh:"我", phonetic:"/miː/"},
+ {en:"nurse", zh:"护士", phonetic:"/nɜːs/"},
+ {en:"driver", zh:"司机", phonetic:"/ˈdraɪvə(r)/"},
+ {en:"policeman", zh:"警察", phonetic:"/pəˈliːsmən/"},
+ {en:"pupil", zh:"学生，小学生", phonetic:"/ˈpjuːpl/"},
+ {en:"where (where's = where is)", zh:"哪里（在哪里）", phonetic:"/weə(r)/"},
+ {en:"in", zh:"在…… 里", phonetic:"/ɪn/"},
+ {en:"on", zh:"在…… 上", phonetic:"/ɒn/"},
+ {en:"hat", zh:"帽子", phonetic:"/hæt/"},
+ {en:"under", zh:"在…… 下", phonetic:"/ˈʌndə(r)/"},
+ {en:"toy", zh:"玩具", phonetic:"/tɔɪ/"},
+ {en:"bed", zh:"床", phonetic:"/bed/"},
+ {en:"look at", zh:"看", phonetic:"/lʊk æt/"},
+ {en:"bear", zh:"熊", phonetic:"/beə(r)/"},
+ {en:"eleven", zh:"十一", phonetic:"/ɪˈlevn/"},
+ {en:"twelve", zh:"十二", phonetic:"/twelv/"},
+ {en:"don't = do not", zh:"不", phonetic:"/dəʊnt/"},
+ {en:"know", zh:"知道", phonetic:"/nəʊ/"},
+ {en:"other", zh:"其他的", phonetic:"/ˈʌðə(r)/"},
+ {en:"fish", zh:"鱼", phonetic:"/fɪʃ/"},
+ {en:"tree", zh:"树", phonetic:"/triː/"},
+ {en:"let's", zh:"让我们", phonetic:"/lets/"},
+ {en:"head", zh:"头", phonetic:"/hed/"},
+ {en:"touch", zh:"触摸", phonetic:"/tʌtʃ/"},
+ {en:"nose", zh:"鼻子", phonetic:"/nəʊz/"},
+ {en:"face", zh:"脸", phonetic:"/feɪs/"},
+ {en:"ear", zh:"耳朵", phonetic:"/ɪə(r)/"},
+ {en:"mouth", zh:"嘴", phonetic:"/maʊθ/"},
+ {en:"eye", zh:"眼睛", phonetic:"/aɪ/"},
+ {en:"body", zh:"身体", phonetic:"/ˈbɒdi/"},
+ {en:"these", zh:"这些", phonetic:"/ðiːz/"},
+ {en:"leg", zh:"腿", phonetic:"/leɡ/"},
+ {en:"hand", zh:"手", phonetic:"/hænd/"},
+ {en:"feet", zh:"脚；足", phonetic:"/fiːt/"},
+ {en:"baby", zh:"婴儿", phonetic:"/ˈbeɪbi/"},
+ {en:"they", zh:"他（她 / 它）们", phonetic:"/ðeɪ/"},
+ {en:"they're = they are", zh:"他（她 / 它）们是", phonetic:"/ðeɪə(r)/"},
+ {en:"cow", zh:"奶牛", phonetic:"/kaʊ/"},
+ {en:"pig", zh:"猪", phonetic:"/pɪɡ/"},
+ {en:"farm", zh:"农场", phonetic:"/fɑːm/"},
+ {en:"duck", zh:"鸭子", phonetic:"/dʌk/"},
+ {en:"chicken", zh:"鸡", phonetic:"/ˈtʃɪkɪn/"},
+ {en:"egg", zh:"鸡蛋，蛋", phonetic:"/eɡ/"},
+ {en:"thin", zh:"瘦的", phonetic:"/θɪn/"},
+ {en:"very", zh:"很，非常", phonetic:"/ˈveri/"},
+ {en:"fat", zh:"胖的", phonetic:"/fæt/"},
+ {en:"big", zh:"大的", phonetic:"/bɪɡ/"},
+ {en:"little", zh:"小的", phonetic:"/ˈlɪtl/"},
+ {en:"snake", zh:"蛇", phonetic:"/sneɪk/"},
+ {en:"short", zh:"矮的，短的", phonetic:"/ʃɔːt/"},
+ {en:"small", zh:"小的", phonetic:"/smɔːl/"},
+ {en:"elephant", zh:"大象", phonetic:"/ˈelɪfənt/"},
+ {en:"go", zh:"去", phonetic:"/ɡəʊ/"},
+ {en:"zoo", zh:"动物园", phonetic:"/zuː/"},
+ {en:"long", zh:"长的", phonetic:"/lɒŋ/"},
+ {en:"giraffe", zh:"长颈鹿", phonetic:"/dʒəˈrɑːf/"},
+ {en:"tall", zh:"高的", phonetic:"/tɔːl/"},
+ {en:"tiger", zh:"老虎", phonetic:"/ˈtaɪɡə(r)/"},
+ {en:"cute", zh:"可爱的，乖巧的", phonetic:"/kjuːt/"},
+ {en:"strong", zh:"强壮的", phonetic:"/strɒŋ/"},
+ {en:"horse", zh:"马", phonetic:"/hɔːs/"},
+ {en:"aren't = are not", zh:"不，不是", phonetic:"/ɑːnt/"},
+ {en:"there is", zh:"有，存在", phonetic:"/ðeər ɪz/"},
+ {en:"animal", zh:"动物", phonetic:"/ˈænɪml/"},
+ {en:"can", zh:"可以，能", phonetic:"/kæn/"},
+ {en:"see", zh:"看见", phonetic:"/siː/"},
+ {en:"there are", zh:"有，存在", phonetic:"/ðeər ɑː(r)/"},
+ {en:"help", zh:"帮助", phonetic:"/help/"},
+ {en:"over there", zh:"在那边", phonetic:"/ˈəʊvə ðeə(r)/"},
+ {en:"table", zh:"桌子", phonetic:"/ˈteɪbl/"},
+ {en:"we", zh:"我们", phonetic:"/wiː/"},
+ {en:"miaow", zh:"（猫）喵喵叫", phonetic:"/miˈaʊ/"},
+ {en:"some", zh:"一些", phonetic:"/sʌm/"},
+ {en:"at", zh:"在", phonetic:"/æt/"},
+ {en:"a pair of", zh:"一双……，一对……", phonetic:"/ə peə r əv/"},
+ {en:"shorts（常复）", zh:"短裤", phonetic:"/ʃɔːts/"},
+ {en:"shirt", zh:"衬衫", phonetic:"/ʃɜːt/"},
+ {en:"shoe", zh:"鞋子", phonetic:"/ʃuː/"},
+ {en:"swim", zh:"游泳", phonetic:"/swɪm/"},
+ {en:"OK", zh:"行，好", phonetic:"/əʊˈkeɪ/"},
+ {en:"sock", zh:"短袜", phonetic:"/sɒk/"},
+ {en:"put on", zh:"穿上，戴上", phonetic:"/pʊt ɒn/"},
+ {en:"clothes（常复）", zh:"衣服", phonetic:"/kləʊðz/"},
+ {en:"here", zh:"这里", phonetic:"/hɪə(r)/"},
+ {en:"football", zh:"足球（运动）", phonetic:"/ˈfʊtbɔːl/"},
+ {en:"basketball", zh:"篮球（运动）", phonetic:"/ˈbɑːskɪtbɔːl/"},
+ {en:"ping-pong", zh:"乒乓球（运动）", phonetic:"/ˈpɪŋ pɒŋ/"},
+ {en:"like", zh:"喜欢", phonetic:"/laɪk/"},
+ {en:"lion", zh:"狮子", phonetic:"/ˈlaɪən/"},
+ {en:"them（宾格）", zh:"他（她 / 它）们", phonetic:"/ðem/"},
+ {en:"all", zh:"全部，所有", phonetic:"/ɔːl/"},
+ {en:"play", zh:"参加（体育运动或比赛）；玩耍", phonetic:"/pleɪ/"},
+ {en:"with", zh:"用……", phonetic:"/wɪð/"},
+ {en:"together", zh:"一起", phonetic:"/təˈɡeðə(r)/"},
+ {en:"favourite", zh:"最喜欢的；最喜爱的", phonetic:"/ˈfeɪvərɪt/"},
+ {en:"sport", zh:"运动", phonetic:"/spɔːt/"},
+ {en:"guess", zh:"猜", phonetic:"/ɡes/"},
+ {en:"meatball", zh:"肉丸子", phonetic:"/ˈmiːtbɔːl/"},
+ {en:"What about...?", zh:"…… 怎么样？", phonetic:"/wɒt əˈbaʊt/"},
+ {en:"swimming", zh:"游泳（运动）", phonetic:"/ˈswɪmɪŋ/"},
+ {en:"idea", zh:"主意，想法", phonetic:"/aɪˈdɪə/"},
+ {en:"hot", zh:"热的", phonetic:"/hɒt/"},
+ {en:"go swimming", zh:"去游泳", phonetic:"/ɡəʊ ˈswɪmɪŋ/"},
+ {en:"sing", zh:"唱，唱歌", phonetic:"/sɪŋ/"},
+ {en:"dance", zh:"跳舞", phonetic:"/dɑːns/"},
+ {en:"tired", zh:"累的，疲惫的", phonetic:"/ˈtaɪəd/"}
+    ],
+    2: [
+  {
+    en: "song", zh: "歌曲", phonetic: "/sɒŋ/"
+},
+{
+    en: "come on", zh: "加油；快点", phonetic: "/kʌm ɒn/"
+},
+{
+    en: "team", zh: "球队，运动队", phonetic: "/tiːm/"
+},
+{
+    en: "meat", zh: "肉", phonetic: "/miːt/"
+},
+{
+    en: "noodles", zh: "面条", phonetic: "/ˈnuːdlz/"
+},
+{
+    en: "rice", zh: "米饭", phonetic: "/raɪs/"
+},
+{
+    en: "sweets", zh: "糖果", phonetic: "/swiːts/"
+},
+{
+    en: "children", zh: "孩子们", phonetic: "/ˈtʃɪldrən/"
+},
+{
+    en: "ginger", zh: "姜", phonetic: "/ˈdʒɪndʒə(r)/"
+},
+{
+    en: "nice", zh: "好的", phonetic: "/naɪs/"
+},
+{
+    en: "mm", zh: "呣", phonetic: "/m/"
+},
+{
+    en: "onion", zh: "洋葱", phonetic: "/ˈʌnjən/"
+},
+{
+    en: "ice cream", zh: "冰淇淋", phonetic: "/ˈaɪs kriːm/"
+},
+{
+    en: "banana", zh: "香蕉", phonetic: "/bəˈnɑːnə/"
+},
+{
+    en: "apple", zh: "苹果", phonetic: "/ˈæpl/"
+},
+{
+    en: "milk", zh: "牛奶", phonetic: "/mɪlk/"
+},
+{
+    en: "orange", zh: "橙子", phonetic: "/ˈɒrɪndʒ/"
+},
+{
+    en: "fruit", zh: "水果", phonetic: "/fruːt/"
+},
+{
+    en: "milkshake", zh: "奶昔", phonetic: "/ˈmɪlkʃeɪk/"
+},
+{
+    en: "here you are", zh: "给你", phonetic: "/hɪə juː ɑː/"
+},
+{
+    en: "everything", zh: "每件事", phonetic: "/ˈevriθɪŋ/"
+},
+{
+    en: "tomato", zh: "番茄", phonetic: "/təˈmɑːtəʊ/"
+},
+{
+    en: "really", zh: "很，非常", phonetic: "/ˈriːəli/"
+},
+{
+    en: "their", zh: "他们的", phonetic: "/ðeə(r)/"
+},
+{
+    en: "favourite", zh: "最喜欢的事物", phonetic: "/ˈfeɪvərɪt/"
+},
+{
+    en: "t-shirt", zh: "T恤衫", phonetic: "/ˈtiː ʃɜːt/"
+},
+{
+    en: "here's", zh: "这是", phonetic: "/hɪəz/"
+},
+{
+    en: "hm", zh: "嗯", phonetic: "/hm/"
+},
+{
+    en: "dress", zh: "连衣裙", phonetic: "/dres/"
+},
+{
+    en: "too", zh: "太……", phonetic: "/tuː/"
+},
+{
+    en: "doesn't", zh: "不", phonetic: "/ˈdʌznt/"
+},
+{
+    en: "trousers", zh: "裤子", phonetic: "/ˈtraʊzəz/"
+},
+{
+    en: "party", zh: "聚会", phonetic: "/ˈpɑːti/"
+},
+{
+    en: "get up", zh: "起床", phonetic: "/ɡet ʌp/"
+},
+{
+    en: "poster", zh: "海报", phonetic: "/ˈpəʊstə(r)/"
+},
+{
+    en: "go to school", zh: "去上学", phonetic: "/ɡəʊ tə skuːl/"
+},
+{
+    en: "have", zh: "吃，喝", phonetic: "/hæv/"
+},
+{
+    en: "lunch", zh: "午餐", phonetic: "/lʌntʃ/"
+},
+{
+    en: "have lunch", zh: "吃午餐", phonetic: "/hæv lʌntʃ/"
+},
+{
+    en: "home", zh: "家", phonetic: "/həʊm/"
+},
+{
+    en: "go home", zh: "回家", phonetic: "/ɡəʊ həʊm/"
+},
+{
+    en: "watch", zh: "观看", phonetic: "/wɒtʃ/"
+},
+{
+    en: "tv", zh: "电视", phonetic: "/ˌtiː ˈviː/"
+},
+{
+    en: "watch tv", zh: "看电视", phonetic: "/wɒtʃ ˌtiː ˈviː/"
+},
+{
+    en: "on", zh: "在……时候", phonetic: "/ɒn/"
+},
+{
+    en: "sunday", zh: "星期日", phonetic: "/ˈsʌndeɪ/"
+},
+{
+    en: "park", zh: "公园", phonetic: "/pɑːk/"
+},
+{
+    en: "great", zh: "太好了", phonetic: "/ɡreɪt/"
+},
+{
+    en: "goal", zh: "进球", phonetic: "/ɡəʊl/"
+},
+{
+    en: "hooray", zh: "好哇", phonetic: "/hʊˈreɪ/"
+},
+{
+    en: "live", zh: "居住", phonetic: "/lɪv/"
+},
+{
+    en: "moon", zh: "月亮", phonetic: "/muːn/"
+},
+{
+    en: "sky", zh: "天空", phonetic: "/skaɪ/"
+},
+{
+    en: "city", zh: "城市", phonetic: "/ˈsɪti/"
+},
+{
+    en: "how", zh: "怎样", phonetic: "/haʊ/"
+},
+{
+    en: "train", zh: "火车", phonetic: "/treɪn/"
+},
+{
+    en: "chug", zh: "咔嚓声", phonetic: "/tʃʌɡ/"
+},
+{
+    en: "bus", zh: "公共汽车", phonetic: "/bʌs/"
+},
+{
+    en: "beep", zh: "嘟嘟声", phonetic: "/biːp/"
+},
+{
+    en: "by", zh: "乘，坐", phonetic: "/baɪ/"
+},
+{
+    en: "walk", zh: "步行", phonetic: "/wɔːk/"
+},
+{
+    en: "how about", zh: "……怎么样", phonetic: "/haʊ əˈbaʊt/"
+},
+{
+    en: "goes", zh: "去（三单）", phonetic: "/ɡəʊz/"
+},
+{
+    en: "work", zh: "工作", phonetic: "/wɜːk/"
+},
+{
+    en: "go to work", zh: "去上班", phonetic: "/ɡəʊ tə wɜːk/"
+},
+{
+    en: "bike", zh: "自行车", phonetic: "/baɪk/"
+},
+{
+    en: "with", zh: "和……一起", phonetic: "/wɪð/"
+},
+{
+    en: "run", zh: "跑", phonetic: "/rʌn/"
+},
+{
+    en: "holiday", zh: "假期", phonetic: "/ˈhɒlədeɪ/"
+},
+{
+    en: "on holiday", zh: "度假", phonetic: "/ɒn ˈhɒlədeɪ/"
+},
+{
+    en: "then", zh: "然后", phonetic: "/ðen/"
+},
+{
+    en: "ship", zh: "轮船", phonetic: "/ʃɪp/"
+},
+{
+    en: "plane", zh: "飞机", phonetic: "/pleɪn/"
+},
+{
+    en: "love", zh: "喜爱", phonetic: "/lʌv/"
+},
+{
+    en: "watches", zh: "观看（三单）", phonetic: "/ˈwɒtʃɪz/"
+},
+{
+    en: "weekend", zh: "周末", phonetic: "/ˌwiːkˈend/"
+},
+{
+    en: "read", zh: "阅读", phonetic: "/riːd/"
+},
+{
+    en: "come", zh: "来", phonetic: "/kʌm/"
+},
+{
+    en: "play", zh: "演奏；玩耍", phonetic: "/pleɪ/"
+},
+{
+    en: "piano", zh: "钢琴", phonetic: "/piˈænəʊ/"
+},
+{
+    en: "music", zh: "音乐", phonetic: "/ˈmjuːzɪk/"
+},
+{
+    en: "listen", zh: "听", phonetic: "/ˈlɪsn/"
+},
+{
+    en: "listen to", zh: "听……", phonetic: "/ˈlɪsn tə/"
+},
+{
+    en: "cd", zh: "激光唱片", phonetic: "/ˌsiː ˈdiː/"
+},
+{
+    en: "drum", zh: "鼓", phonetic: "/drʌm/"
+},
+{
+    en: "winter", zh: "冬天", phonetic: "/ˈwɪntə(r)/"
+},
+{
+    en: "fly", zh: "放飞", phonetic: "/flaɪ/"
+},
+{
+    en: "in", zh: "在……期间", phonetic: "/ɪn/"
+},
+{
+    en: "spring", zh: "春天", phonetic: "/sprɪŋ/"
+},
+{
+    en: "summer", zh: "夏天", phonetic: "/ˈsʌmə(r)/"
+},
+{
+    en: "autumn", zh: "秋天", phonetic: "/ˈɔːtəm/"
+},
+{
+    en: "skating", zh: "滑冰", phonetic: "/ˈskeɪtɪŋ/"
+},
+{
+    en: "go skating", zh: "去滑冰", phonetic: "/ɡəʊ ˈskeɪtɪŋ/"
+},
+{
+    en: "warm", zh: "温暖的", phonetic: "/wɔːm/"
+},
+{
+    en: "wear", zh: "穿，戴", phonetic: "/weə(r)/"
+},
+{
+    en: "jacket", zh: "夹克", phonetic: "/ˈdʒækɪt/"
+},
+{
+    en: "sunglasses", zh: "太阳镜", phonetic: "/ˈsʌnɡlɑːsɪz/"
+},
+{
+    en: "cool", zh: "凉爽的", phonetic: "/kuːl/"
+},
+{
+    en: "sweater", zh: "毛线衫", phonetic: "/ˈswetə(r)/"
+},
+{
+    en: "glove", zh: "手套", phonetic: "/ɡlʌv/"
+},
+{
+    en: "cold", zh: "寒冷的", phonetic: "/kəʊld/"
+},
+{
+    en: "coat", zh: "外套", phonetic: "/kəʊt/"
+},
+{
+    en: "year", zh: "年", phonetic: "/jɪə(r)/"
+},
+{
+    en: "happy new year", zh: "新年快乐", phonetic: "/hæpi njuː jɪə/"
+},
+{
+    en: "come in", zh: "进来", phonetic: "/kʌm ɪn/"
+},
+{
+    en: "present", zh: "礼物", phonetic: "/ˈpreznt/"
+},
+{
+    en: "dumpling", zh: "水饺", phonetic: "/ˈdʌmplɪŋ/"
+},
+{
+    en: "eat", zh: "吃", phonetic: "/iːt/"
+},
+{
+    en: "chinese", zh: "中国的", phonetic: "/ˌtʃaɪˈniːz/"
+},
+{
+    en: "hair", zh: "头发", phonetic: "/heə(r)/"
+},
+{
+    en: "firecracker", zh: "鞭炮", phonetic: "/ˈfaɪəkrækə(r)/"
+},
+{
+    en: "have", zh: "有", phonetic: "/hæv/"
+},
+{
+    en: "christmas", zh: "圣诞节", phonetic: "/ˈkrɪsməs/"
+},
+{
+    en: "wish", zh: "祝，祝愿", phonetic: "/wɪʃ/"
+},
+{
+    en: "dinner", zh: "正餐", phonetic: "/ˈdɪnə(r)/"
+},
+{
+    en: "weather", zh: "天气", phonetic: "/ˈweðə(r)/"
+},
+{
+    en: "like", zh: "像，如同", phonetic: "/laɪk/"
+},
+{
+    en: "what's the weather like", zh: "天气怎么样", phonetic: "/wɒts ðə ˈweðə laɪk/"
+},
+{
+    en: "sunny", zh: "阳光充足的", phonetic: "/ˈsʌni/"
+},
+{
+    en: "windy", zh: "有风的", phonetic: "/ˈwɪndi/"
+},
+{
+    en: "take", zh: "带，拿", phonetic: "/teɪk/"
+},
+{
+    en: "cap", zh: "帽子", phonetic: "/kæp/"
+},
+{
+    en: "sofa", zh: "沙发", phonetic: "/ˈsəʊfə/"
+},
+{
+    en: "street", zh: "街道", phonetic: "/striːt/"
+},
+{
+    en: "rain", zh: "下雨", phonetic: "/reɪn/"
+},
+{
+    en: "snow", zh: "下雪", phonetic: "/snəʊ/"
+},
+{
+    en: "ski", zh: "滑雪", phonetic: "/skiː/"
+},
+{
+    en: "radio", zh: "收音机", phonetic: "/ˈreɪdiəʊ/"
+},
+{
+    en: "photo", zh: "照片", phonetic: "/ˈfəʊtəʊ/"
+},
+{
+    en: "newspaper", zh: "报纸", phonetic: "/ˈnjuːzpeɪpə(r)/"
+},
+{
+    en: "little", zh: "年幼的", phonetic: "/ˈlɪtl/"
+},
+{
+    en: "camera", zh: "照相机", phonetic: "/ˈkæmərə/"
+},
+{
+    en: "smile", zh: "微笑", phonetic: "/smaɪl/"
+},
+{
+    en: "draw", zh: "绘画", phonetic: "/drɔː/"
+},
+{
+    en: "picture", zh: "图画", phonetic: "/ˈpɪktʃə(r)/"
+},
+{
+    en: "write", zh: "写", phonetic: "/raɪt/"
+},
+{
+    en: "letter", zh: "信", phonetic: "/ˈletə(r)/"
+},
+{
+    en: "colour", zh: "给……着色", phonetic: "/ˈkʌlə(r)/"
+},
+{
+    en: "tidy", zh: "整理", phonetic: "/ˈtaɪdi/"
+},
+{
+    en: "room", zh: "房间", phonetic: "/ruːm/"
+},
+{
+    en: "do", zh: "做，干", phonetic: "/duː/"
+},
+{
+    en: "homework", zh: "家庭作业", phonetic: "/ˈhəʊmwɜːk/"
+},
+{
+    en: "sleep", zh: "睡觉", phonetic: "/sliːp/"
+},
+{
+    en: "secret", zh: "秘密", phonetic: "/ˈsiːkrət/"
+},
+{
+    en: "card", zh: "贺卡", phonetic: "/kɑːd/"
+},
+{
+    en: "flower", zh: "花", phonetic: "/ˈflaʊə(r)/"
+},
+{
+    en: "science", zh: "科学", phonetic: "/ˈsaɪəns/"
+},
+{
+    en: "today", zh: "今天", phonetic: "/təˈdeɪ/"
+},
+{
+    en: "call", zh: "打电话", phonetic: "/kɔːl/"
+},
+{
+    en: "noise", zh: "声音，响声", phonetic: "/nɔɪz/"
+},
+{
+    en: "drink", zh: "喝，饮", phonetic: "/drɪŋk/"
+},
+{
+    en: "talk", zh: "说话，交谈", phonetic: "/tɔːk/"
+},
+{
+    en: "stone", zh: "石子，石头", phonetic: "/stəʊn/"
+},
+{
+    en: "five-stones", zh: "五石游戏", phonetic: "/faɪv stəʊnz/"
+},
+{
+    en: "behind", zh: "在……后面", phonetic: "/bɪˈhaɪnd/"
+},
+{
+    en: "hide", zh: "躲藏", phonetic: "/haɪd/"
+},
+{
+    en: "seek", zh: "寻找", phonetic: "/siːk/"
+},
+{
+    en: "hide-and-seek", zh: "捉迷藏", phonetic: "/haɪd ənd siːk/"
+},
+{
+    en: "skip", zh: "跳绳", phonetic: "/skɪp/"
+},
+{
+    en: "hurry up", zh: "赶快", phonetic: "/ˈhʌri ʌp/"
+},
+{
+    en: "late", zh: "晚的，迟的", phonetic: "/leɪt/"
+},
+{
+    en: "sad", zh: "伤心的，难过的", phonetic: "/sæd/"
+},
+{
+    en: "no", zh: "没有", phonetic: "/nəʊ/"
+},
+{
+    en: "those", zh: "那些", phonetic: "/ðəʊz/"
+},
+{
+    en: "clap", zh: "拍手", phonetic: "/klæp/"
+},
+{
+    en: "game", zh: "游戏", phonetic: "/ɡeɪm/"
+},
+{
+    en: "clapping game", zh: "拍手游戏", phonetic: "/ˈklæpɪŋ ɡeɪm/"
+},
+{
+    en: "well", zh: "噢，喔，好", phonetic: "/wel/"
+},
+{
+    en: "kid", zh: "小孩", phonetic: "/kɪd/"
+},
+{
+    en: "catch", zh: "抓，捉；追人游戏", phonetic: "/kætʃ/"
+},
+{
+    en: "of course", zh: "当然", phonetic: "/əv kɔːs/"
+},
+{
+    en: "usually", zh: "通常地", phonetic: "/ˈjuːʒuəli/"
+},
+{
+    en: "us", zh: "（宾格）我们", phonetic: "/ʌs/"
+},
+{
+    en: "ride", zh: "骑", phonetic: "/raɪd/"
+},
+{
+    en: "thing", zh: "事情，活动", phonetic: "/θɪŋ/"
+},
+{
+    en: "ill", zh: "有病的", phonetic: "/ɪl/"
+},
+{
+    en: "cook", zh: "做（饭），烧（菜）", phonetic: "/kʊk/"
+},
+{
+    en: "her", zh: "（宾格）她", phonetic: "/hɜː(r)/"
+},
+{
+    en: "go shopping", zh: "去购物", phonetic: "/ɡəʊ ˈʃɒpɪŋ/"
+},
+{
+    en: "kitchen", zh: "厨房", phonetic: "/ˈkɪtʃɪn/"
+},
+{
+    en: "children's day", zh: "儿童节", phonetic: "/ˈtʃɪldrənz deɪ/"
+},
+{
+    en: "tv", zh: "电视台", phonetic: "/ˌtiː ˈviː/"
+},
+{
+    en: "play", zh: "（戏剧）演出", phonetic: "/pleɪ/"
+},
+{
+    en: "say", zh: "念，朗诵", phonetic: "/seɪ/"
+},
+{
+    en: "poem", zh: "诗", phonetic: "/ˈpəʊɪm/"
+},
+{
+    en: "dragon", zh: "龙", phonetic: "/ˈdræɡən/"
+},
+{
+    en: "dragon dance", zh: "舞龙", phonetic: "/ˈdræɡən dɑːns/"
+},
+{
+    en: "picnic", zh: "野餐", phonetic: "/ˈpɪknɪk/"
+},
+{
+    en: "family", zh: "家，家庭", phonetic: "/ˈfæməli/"
+},
+{
+    en: "beach", zh: "海滩", phonetic: "/biːtʃ/"
+},
+{
+    en: "hill", zh: "小山", phonetic: "/hɪl/"
+},
+{
+    en: "past", zh: "经过", phonetic: "/pɑːst/"
+},
+{
+    en: "station", zh: "车站", phonetic: "/ˈsteɪʃn/"
+},
+{
+    en: "hospital", zh: "医院", phonetic: "/ˈhɒspɪtl/"
+},
+{
+    en: "stop", zh: "停止", phonetic: "/stɒp/"
+},
+{
+    en: "turn", zh: "转向，转弯", phonetic: "/tɜːn/"
+},
+{
+    en: "around", zh: "到另一面，转向", phonetic: "/əˈraʊnd/"
+},
+{
+    en: "turn around", zh: "转身，回转", phonetic: "/tɜːn əˈraʊnd/"
+},
+{
+    en: "ground", zh: "地面", phonetic: "/ɡraʊnd/"
+},
+{
+    en: "again", zh: "又一次，再一次", phonetic: "/əˈɡen/"
+},
+{
+    en: "jump", zh: "跳跃", phonetic: "/dʒʌmp/"
+},
+{
+    en: "back", zh: "回到，返回", phonetic: "/bæk/"
+},
+{
+    en: "come back", zh: "回来", phonetic: "/kʌm bæk/"
+},
+{
+    en: "left", zh: "向左；左边的", phonetic: "/left/"
+},
+{
+    en: "turn left", zh: "向左转", phonetic: "/tɜːn left/"
+},
+{
+    en: "right", zh: "向右；右边的", phonetic: "/raɪt/"
+},
+{
+    en: "turn right", zh: "向右转", phonetic: "/tɜːn raɪt/"
+},
+{
+    en: "road", zh: "公路，道路", phonetic: "/rəʊd/"
+},
+{
+    en: "excuse me", zh: "劳驾，对不起", phonetic: "/ɪkˈskjuːz miː/"
+},
+{
+    en: "straight", zh: "直地，直线地", phonetic: "/streɪt/"
+},
+{
+    en: "go straight on", zh: "直着走", phonetic: "/ɡəʊ streɪt ɒn/"
+},
+{
+    en: "lost", zh: "迷路的", phonetic: "/lɒst/"
+},
+{
+    en: "out", zh: "出，向外", phonetic: "/aʊt/"
+},
+{
+    en: "factory", zh: "工厂", phonetic: "/ˈfæktri/"
+},
+{
+    en: "next to", zh: "接近，靠近", phonetic: "/nekst tə/"
+},
+{
+    en: "cousin", zh: "堂（表）兄（弟姐妹）", phonetic: "/ˈkʌzn/"
+},
+{
+    en: "supermarket", zh: "超市", phonetic: "/ˈsuːpəmɑːkɪt/"
+},
+{
+    en: "wrong", zh: "不正确的", phonetic: "/rɒŋ/"
+},
+{
+    en: "way", zh: "道路，路线", phonetic: "/weɪ/"
+},
+{
+    en: "turn back", zh: "往回走", phonetic: "/tɜːn bæk/"
+},
+{
+    en: "front", zh: "前面", phonetic: "/frʌnt/"
+},
+{
+    en: "in front of", zh: "在……的前面", phonetic: "/ɪn frʌnt əv/"
+},
+{
+    en: "well", zh: "完全地，充分地", phonetic: "/wel/"
+},
+{
+    en: "taxi", zh: "出租车，计程车", phonetic: "/ˈtæksi/"
+},
+{
+    en: "mrs", zh: "太太，夫人", phonetic: "/ˈmɪsɪz/"
+},
+{
+    en: "cinema", zh: "电影院", phonetic: "/ˈsɪnəmə/"
+}
+    ],
+    3: [
+{
+    en: "use", zh: "使用", phonetic: "/juːz/"
+},
+{
+    en: "chopsticks", zh: "筷子", phonetic: "/ˈtʃɒpstɪks/"
+},
+{
+    en: "want", zh: "想要", phonetic: "/wɒnt/"
+},
+{
+    en: "hungry", zh: "饥饿的", phonetic: "/ˈhʌŋɡri/"
+},
+{
+    en: "mess", zh: "肮脏，凌乱", phonetic: "/mes/"
+},
+{
+    en: "hard", zh: "困难的", phonetic: "/hɑːd/"
+},
+{
+    en: "knife", zh: "刀", phonetic: "/naɪf/"
+},
+{
+    en: "fork", zh: "叉", phonetic: "/fɔːk/"
+},
+{
+    en: "a knife and fork", zh: "一副刀叉", phonetic: "/ə naɪf ənd fɔːk/"
+},
+{
+    en: "easy", zh: "容易的", phonetic: "/ˈiːzi/"
+},
+{
+    en: "hamburger", zh: "汉堡包", phonetic: "/ˈhæmbɜːɡə(r)/"
+},
+{
+    en: "chips", zh: "炸薯条", phonetic: "/tʃɪps/"
+},
+{
+    en: "grass", zh: "草", phonetic: "/ɡrɑːs/"
+},
+{
+    en: "food", zh: "食物", phonetic: "/fuːd/"
+},
+{
+    en: "fast food", zh: "快餐", phonetic: "/fɑːst fuːd/"
+},
+{
+    en: "quiet", zh: "安静的，不出声的", phonetic: "/ˈkwaɪət/"
+},
+{
+    en: "water", zh: "给（植物）浇水；水", phonetic: "/ˈwɔːtə(r)/"
+},
+{
+    en: "lovely", zh: "可爱的", phonetic: "/ˈlʌvli/"
+},
+{
+    en: "make", zh: "制作", phonetic: "/meɪk/"
+},
+{
+    en: "cake", zh: "蛋糕", phonetic: "/keɪk/"
+},
+{
+    en: "mum", zh: "妈妈", phonetic: "/mʌm/"
+},
+{
+    en: "dad", zh: "爸爸", phonetic: "/dæd/"
+},
+{
+    en: "naughty", zh: "淘气的", phonetic: "/ˈnɔːti/"
+},
+{
+    en: "paper", zh: "纸做的，纸质的", phonetic: "/ˈpeɪpə(r)/"
+},
+{
+    en: "boat", zh: "小船，小舟", phonetic: "/bəʊt/"
+},
+{
+    en: "dragon boat", zh: "龙舟", phonetic: "/ˈdræɡən bəʊt/"
+},
+{
+    en: "people", zh: "人，人们", phonetic: "/ˈpiːpl/"
+},
+{
+    en: "row", zh: "划（船）", phonetic: "/rəʊ/"
+},
+{
+    en: "lake", zh: "湖", phonetic: "/leɪk/"
+},
+{
+    en: "feed", zh: "喂，为……提供食物", phonetic: "/fiːd/"
+},
+{
+    en: "bread", zh: "面包", phonetic: "/bred/"
+},
+{
+    en: "get out", zh: "走开，离开", phonetic: "/ɡet aʊt/"
+},
+{
+    en: "far", zh: "远", phonetic: "/fɑː(r)/"
+},
+{
+    en: "fast", zh: "快，快速地", phonetic: "/fɑːst/"
+},
+{
+    en: "winner", zh: "胜利者", phonetic: "/ˈwɪnə(r)/"
+},
+{
+    en: "can't", zh: "不能", phonetic: "/kɑːnt/"
+},
+{
+    en: "slow", zh: "慢的", phonetic: "/sləʊ/"
+},
+{
+    en: "fly", zh: "飞", phonetic: "/flaɪ/"
+},
+{
+    en: "koala", zh: "树袋熊，考拉", phonetic: "/kəʊˈɑːlə/"
+},
+{
+    en: "climb", zh: "爬", phonetic: "/klaɪm/"
+},
+{
+    en: "cry", zh: "哭", phonetic: "/kraɪ/"
+},
+{
+    en: "pear", zh: "梨", phonetic: "/peə(r)/"
+},
+{
+    en: "peach", zh: "桃子", phonetic: "/piːtʃ/"
+},
+{
+    en: "drink", zh: "一杯（份）饮料", phonetic: "/drɪŋk/"
+},
+{
+    en: "shop", zh: "商店", phonetic: "/ʃɒp/"
+},
+{
+    en: "go out", zh: "外出", phonetic: "/ɡəʊ aʊt/"
+},
+{
+    en: "thanks", zh: "谢谢", phonetic: "/θæŋks/"
+},
+{
+    en: "library", zh: "图书馆，图书室", phonetic: "/ˈlaɪbrəri/"
+},
+{
+    en: "worry", zh: "担心", phonetic: "/ˈwʌri/"
+},
+{
+    en: "have got", zh: "有", phonetic: "/hæv ɡɒt/"
+},
+{
+    en: "careful", zh: "小心的", phonetic: "/ˈkeəfl/"
+},
+{
+    en: "wash", zh: "洗", phonetic: "/wɒʃ/"
+},
+{
+    en: "has got", zh: "有（三单）", phonetic: "/hæz ɡɒt/"
+},
+{
+    en: "headache", zh: "头痛", phonetic: "/ˈhedeɪk/"
+},
+{
+    en: "stomach ache", zh: "胃痛；腹痛", phonetic: "/ˈstʌmək eɪk/"
+},
+{
+    en: "test", zh: "考试", phonetic: "/test/"
+},
+{
+    en: "friday", zh: "星期五", phonetic: "/ˈfraɪdeɪ/"
+},
+{
+    en: "clever", zh: "聪明的", phonetic: "/ˈklevə(r)/"
+},
+{
+    en: "cold", zh: "感冒", phonetic: "/kəʊld/"
+},
+{
+    en: "class", zh: "课", phonetic: "/klɑːs/"
+},
+{
+    en: "begin", zh: "开始", phonetic: "/bɪˈɡɪn/"
+},
+{
+    en: "cough", zh: "咳嗽", phonetic: "/kɒf/"
+},
+{
+    en: "bring", zh: "带来", phonetic: "/brɪŋ/"
+},
+{
+    en: "umbrella", zh: "雨伞", phonetic: "/ʌmˈbrelə/"
+},
+{
+    en: "get", zh: "拿，取", phonetic: "/ɡet/"
+},
+{
+    en: "which", zh: "哪一个", phonetic: "/wɪtʃ/"
+},
+{
+    en: "broken", zh: "损坏的", phonetic: "/ˈbrəʊkən/"
+},
+{
+    en: "long jump", zh: "跳远", phonetic: "/lɒŋ dʒʌmp/"
+},
+{
+    en: "make friends", zh: "交朋友", phonetic: "/meɪk frendz/"
+},
+{
+    en: "sports day", zh: "运动日", phonetic: "/spɔːts deɪ/"
+},
+{
+    en: "high", zh: "高的", phonetic: "/haɪ/"
+},
+{
+    en: "high jump", zh: "跳高", phonetic: "/haɪ dʒʌmp/"
+},
+{
+    en: "race", zh: "赛跑", phonetic: "/reɪs/"
+},
+{
+    en: "run a race", zh: "（参加）赛跑", phonetic: "/rʌn ə reɪs/"
+},
+{
+    en: "star", zh: "明星；星", phonetic: "/stɑː(r)/"
+},
+{
+    en: "uncle", zh: "伯父；叔父；舅父；姑父；姨父", phonetic: "/ˈʌŋkl/"
+},
+{
+    en: "airport", zh: "飞机场", phonetic: "/ˈeəpɔːt/"
+},
+{
+    en: "sea", zh: "大海", phonetic: "/siː/"
+},
+{
+    en: "visit", zh: "拜访（某人），参观（某地）", phonetic: "/ˈvɪzɪt/"
+},
+{
+    en: "saturday", zh: "星期六", phonetic: "/ˈsætədeɪ/"
+},
+{
+    en: "film", zh: "电影", phonetic: "/fɪlm/"
+},
+{
+    en: "nice", zh: "友好的，亲切的；讨人喜欢的", phonetic: "/naɪs/"
+},
+{
+    en: "always", zh: "总是，一直", phonetic: "/ˈɔːlweɪz/"
+},
+{
+    en: "a bit", zh: "稍微，有点儿", phonetic: "/ə bɪt/"
+},
+{
+    en: "shy", zh: "羞怯的，胆怯的，腼腆的", phonetic: "/ʃaɪ/"
+},
+{
+    en: "e-card", zh: "电子贺卡", phonetic: "/ˈiː kɑːd/"
+},
+{
+    en: "quiet", zh: "文静的", phonetic: "/ˈkwaɪət/"
+},
+{
+    en: "another", zh: "另一个，再一个", phonetic: "/əˈnʌðə(r)/"
+},
+{
+    en: "him", zh: "（宾格）他", phonetic: "/hɪm/"
+},
+{
+    en: "parrot", zh: "鹦鹉", phonetic: "/ˈpærət/"
+},
+{
+    en: "twenty", zh: "二十", phonetic: "/ˈtwenti/"
+},
+{
+    en: "helpful", zh: "肯帮忙的；有用的", phonetic: "/ˈhelpfl/"
+},
+{
+    en: "maths", zh: "数学；数学课", phonetic: "/mæθs/"
+},
+{
+    en: "plus", zh: "加，加上", phonetic: "/plʌs/"
+},
+{
+    en: "more", zh: "更多的；另外的；附加的", phonetic: "/mɔː(r)/"
+},
+{
+    en: "round", zh: "圆形的；球形的", phonetic: "/raʊnd/"
+},
+{
+    en: "will", zh: "将，将会", phonetic: "/wɪl/"
+},
+{
+    en: "you'll", zh: "你将", phonetic: "/juːl/"
+},
+{
+    en: "tower", zh: "塔", phonetic: "/ˈtaʊə(r)/"
+},
+{
+    en: "bridge", zh: "桥", phonetic: "/brɪdʒ/"
+},
+{
+    en: "about", zh: "关于", phonetic: "/əˈbaʊt/"
+},
+{
+    en: "river", zh: "河", phonetic: "/ˈrɪvə(r)/"
+},
+{
+    en: "wide", zh: "宽的，宽阔的；宽广的", phonetic: "/waɪd/"
+},
+{
+    en: "old", zh: "年代久的，古老的", phonetic: "/əʊld/"
+},
+{
+    en: "clock", zh: "钟，时钟", phonetic: "/klɒk/"
+},
+{
+    en: "wheel", zh: "轮子", phonetic: "/wiːl/"
+},
+{
+    en: "won't", zh: "将不", phonetic: "/wəʊnt/"
+},
+{
+    en: "countryside", zh: "农村，乡下", phonetic: "/ˈkʌntrisaɪd/"
+},
+{
+    en: "farmer", zh: "农民；农场主", phonetic: "/ˈfɑːmə(r)/"
+},
+{
+    en: "there", zh: "在那里", phonetic: "/ðeə(r)/"
+},
+{
+    en: "lots of", zh: "许多的，大量的", phonetic: "/lɒts əv/"
+},
+{
+    en: "breakfast", zh: "早餐", phonetic: "/ˈbrekfəst/"
+},
+{
+    en: "have breakfast", zh: "吃早餐", phonetic: "/hæv ˈbrekfəst/"
+},
+{
+    en: "tea", zh: "茶；茶叶", phonetic: "/tiː/"
+},
+{
+    en: "tea party", zh: "（下午的）茶会，茶话会", phonetic: "/tiː ˈpɑːti/"
+},
+{
+    en: "pick", zh: "采，摘（花、水果）", phonetic: "/pɪk/"
+},
+{
+    en: "fourteen", zh: "十四", phonetic: "/ˌfɔːˈtiːn/"
+},
+{
+    en: "sixteen", zh: "十六", phonetic: "/ˌsɪksˈtiːn/"
+},
+{
+    en: "eighteen", zh: "十八", phonetic: "/ˌeɪˈtiːn/"
+},
+{
+    en: "thirteen", zh: "十三", phonetic: "/ˌθɜːˈtiːn/"
+},
+{
+    en: "fifteen", zh: "十五", phonetic: "/ˌfɪfˈtiːn/"
+},
+{
+    en: "seventeen", zh: "十七", phonetic: "/ˌsevnˈtiːn/"
+},
+{
+    en: "nineteen", zh: "十九", phonetic: "/ˌnaɪnˈtiːn/"
+},
+{
+    en: "afraid", zh: "担心的", phonetic: "/əˈfreɪd/"
+},
+{
+    en: "feel", zh: "感觉；觉得", phonetic: "/fiːl/"
+},
+{
+    en: "all right", zh: "好，行", phonetic: "/ɔːl raɪt/"
+},
+{
+    en: "tomorrow", zh: "明天", phonetic: "/təˈmɒrəʊ/"
+},
+{
+    en: "monday", zh: "星期一", phonetic: "/ˈmʌndeɪ/"
+},
+{
+    en: "why", zh: "为什么", phonetic: "/waɪ/"
+},
+{
+    en: "why not", zh: "为什么不呢？", phonetic: "/waɪ nɒt/"
+},
+{
+    en: "tuesday", zh: "星期二", phonetic: "/ˈtjuːzdeɪ/"
+},
+{
+    en: "wednesday", zh: "星期三", phonetic: "/ˈwenzdeɪ/"
+},
+{
+    en: "thursday", zh: "星期四", phonetic: "/ˈθɜːzdeɪ/"
+},
+{
+    en: "next", zh: "下一个的；其次的", phonetic: "/nekst/"
+},
+{
+    en: "week", zh: "周，星期", phonetic: "/wiːk/"
+},
+{
+    en: "stamp", zh: "跺脚，用力踩", phonetic: "/stæmp/"
+},
+{
+    en: "computer", zh: "计算机，电脑", phonetic: "/kəmˈpjuːtə(r)/"
+},
+{
+    en: "shall", zh: "该，要", phonetic: "/ʃæl/"
+},
+{
+    en: "arm", zh: "胳膊", phonetic: "/ɑːm/"
+},
+{
+    en: "class", zh: "班级", phonetic: "/klɑːs/"
+},
+{
+    en: "any", zh: "一些，若干；任何一个", phonetic: "/ˈeni/"
+},
+{
+    en: "ask", zh: "问；询问；打听", phonetic: "/ɑːsk/"
+},
+{
+    en: "question", zh: "问题", phonetic: "/ˈkwestʃən/"
+},
+{
+    en: "forty", zh: "四十", phonetic: "/ˈfɔːti/"
+},
+{
+    en: "so", zh: "因此", phonetic: "/səʊ/"
+},
+{
+    en: "about", zh: "大约", phonetic: "/əˈbaʊt/"
+},
+{
+    en: "thirty", zh: "三十", phonetic: "/ˈθɜːti/"
+},
+{
+    en: "hard", zh: "努力地", phonetic: "/hɑːd/"
+},
+{
+    en: "lazy", zh: "懒惰的，懒散的", phonetic: "/ˈleɪzi/"
+},
+{
+    en: "parent", zh: "母亲；父亲", phonetic: "/ˈpeərənt/"
+},
+{
+    en: "parents' day", zh: "家长日", phonetic: "/ˈpeərənts deɪ/"
+},
+{
+    en: "speak", zh: "谈话；说", phonetic: "/spiːk/"
+},
+{
+    en: "with", zh: "对于", phonetic: "/wɪð/"
+},
+{
+    en: "quite", zh: "很，非常", phonetic: "/kwaɪt/"
+},
+{
+    en: "good at", zh: "擅长", phonetic: "/ɡʊd æt/"
+},
+{
+    en: "english", zh: "英语；英语课", phonetic: "/ˈɪŋɡlɪʃ/"
+},
+{
+    en: "pe", zh: "体育；体育课", phonetic: "/ˌpiː ˈiː/"
+},
+{
+    en: "chinese", zh: "汉语，中文；语文课", phonetic: "/ˌtʃaɪˈniːz/"
+},
+{
+    en: "art", zh: "美术；艺术；美术课", phonetic: "/ɑːt/"
+},
+{
+    en: "report", zh: "成绩报告单", phonetic: "/rɪˈpɔːt/"
+},
+{
+    en: "try", zh: "尝试，试图", phonetic: "/traɪ/"
+},
+{
+    en: "were", zh: "是（are的过去式）", phonetic: "/wɜː(r)/"
+},
+{
+    en: "young", zh: "年轻的", phonetic: "/jʌŋ/"
+},
+{
+    en: "beautiful", zh: "漂亮的，美丽的", phonetic: "/ˈbjuːtɪfl/"
+},
+{
+    en: "was", zh: "是（is的过去式）", phonetic: "/wɒz/"
+},
+{
+    en: "also", zh: "也，还", phonetic: "/ˈɔːlsəʊ/"
+},
+{
+    en: "then", zh: "那时", phonetic: "/ðen/"
+},
+{
+    en: "who", zh: "谁", phonetic: "/huː/"
+},
+{
+    en: "grandparent", zh: "（外）祖父；（外）祖母", phonetic: "/ˈɡrænpeərənt/"
+},
+{
+    en: "old", zh: "老的，年老的", phonetic: "/əʊld/"
+},
+{
+    en: "yesterday", zh: "昨天", phonetic: "/ˈjestədeɪ/"
+},
+{
+    en: "weren't", zh: "不是", phonetic: "/wɜːnt/"
+},
+{
+    en: "wasn't", zh: "不是", phonetic: "/ˈwɒznt/"
+},
+{
+    en: "fun", zh: "有趣的事", phonetic: "/fʌn/"
+},
+{
+    en: "second", zh: "第二", phonetic: "/ˈsekənd/"
+},
+{
+    en: "floor", zh: "层", phonetic: "/flɔː(r)/"
+},
+{
+    en: "worried", zh: "担忧的；焦虑的", phonetic: "/ˈwʌrid/"
+},
+{
+    en: "find", zh: "发现，找到", phonetic: "/faɪnd/"
+},
+{
+    en: "first", zh: "第一", phonetic: "/fɜːst/"
+},
+{
+    en: "remember", zh: "记起；回想起", phonetic: "/rɪˈmembə(r)/"
+},
+{
+    en: "mother's day", zh: "母亲节", phonetic: "/ˈmʌðəz deɪ/"
+},
+{
+    en: "vegetable", zh: "蔬菜", phonetic: "/ˈvedʒtəbl/"
+},
+{
+    en: "last", zh: "上一个", phonetic: "/lɑːst/"
+}
+    ],
+    4: [
+{
+    en: "dear", zh: "亲爱的", phonetic: "/dɪə(r)/"
+},
+{
+    en: "well", zh: "健康的", phonetic: "/wel/"
+},
+{
+    en: "of", zh: "……的", phonetic: "/əv/"
+},
+{
+    en: "soon", zh: "不久，很快", phonetic: "/suːn/"
+},
+{
+    en: "tell", zh: "告诉，讲述", phonetic: "/tel/"
+},
+{
+    en: "love", zh: "爱你的", phonetic: "/lʌv/"
+},
+{
+    en: "what", zh: "多么", phonetic: "/wɒt/"
+},
+{
+    en: "boring", zh: "无聊的；令人厌烦的", phonetic: "/ˈbɔːrɪŋ/"
+},
+{
+    en: "day", zh: "一天；白天", phonetic: "/deɪ/"
+},
+{
+    en: "skirt", zh: "短裙", phonetic: "/skɜːt/"
+},
+{
+    en: "clean", zh: "打扫，清理", phonetic: "/kliːn/"
+},
+{
+    en: "finish", zh: "完成", phonetic: "/ˈfɪnɪʃ/"
+},
+{
+    en: "dirty", zh: "脏的", phonetic: "/ˈdɜːti/"
+},
+{
+    en: "paint", zh: "绘画", phonetic: "/peɪnt/"
+},
+{
+    en: "mr", zh: "先生", phonetic: "/ˈmɪstə(r)/"
+},
+{
+    en: "phone", zh: "打电话", phonetic: "/fəʊn/"
+},
+{
+    en: "didn't", zh: "不", phonetic: "/ˈdɪdnt/"
+},
+{
+    en: "national day", zh: "国庆节", phonetic: "/ˈnæʃnəl deɪ/"
+},
+{
+    en: "stay", zh: "停留", phonetic: "/steɪ/"
+},
+{
+    en: "invent", zh: "发明，创造", phonetic: "/ɪnˈvent/"
+},
+{
+    en: "paper", zh: "纸", phonetic: "/ˈpeɪpə(r)/"
+},
+{
+    en: "important", zh: "重要的", phonetic: "/ɪmˈpɔːtnt/"
+},
+{
+    en: "printing", zh: "印刷术", phonetic: "/ˈprɪntɪŋ/"
+},
+{
+    en: "print", zh: "印刷", phonetic: "/prɪnt/"
+},
+{
+    en: "right", zh: "正确的，对的", phonetic: "/raɪt/"
+},
+{
+    en: "between", zh: "在……之间", phonetic: "/bɪˈtwiːn/"
+},
+{
+    en: "bicycle", zh: "自行车", phonetic: "/ˈbaɪsɪkl/"
+},
+{
+    en: "mouse", zh: "老鼠", phonetic: "/maʊs/"
+},
+{
+    en: "beside", zh: "在……旁边", phonetic: "/bɪˈsaɪd/"
+},
+{
+    en: "man", zh: "男人", phonetic: "/mæn/"
+},
+{
+    en: "went", zh: "去（go的过去式）", phonetic: "/went/"
+},
+{
+    en: "saw", zh: "看见（see的过去式）", phonetic: "/sɔː/"
+},
+{
+    en: "trip", zh: "出行，旅行", phonetic: "/trɪp/"
+},
+{
+    en: "took", zh: "需要花费（take的过去式）", phonetic: "/tʊk/"
+},
+{
+    en: "fifty", zh: "五十", phonetic: "/ˈfɪfti/"
+},
+{
+    en: "minute", zh: "分钟", phonetic: "/ˈmɪnɪt/"
+},
+{
+    en: "top", zh: "顶部", phonetic: "/tɒp/"
+},
+{
+    en: "mountain", zh: "山", phonetic: "/ˈmaʊntən/"
+},
+{
+    en: "ate", zh: "吃（eat的过去式）", phonetic: "/et/"
+},
+{
+    en: "candies", zh: "糖果", phonetic: "/ˈkændiz/"
+},
+{
+    en: "plant", zh: "植物", phonetic: "/plɑːnt/"
+},
+{
+    en: "had", zh: "度过（have的过去式）", phonetic: "/hæd/"
+},
+{
+    en: "have a good time", zh: "过得愉快", phonetic: "/hæv ə ɡʊd taɪm/"
+},
+{
+    en: "bought", zh: "买（buy的过去式）", phonetic: "/bɔːt/"
+},
+{
+    en: "wore", zh: "穿，戴（wear的过去式）", phonetic: "/wɔː(r)/"
+},
+{
+    en: "go on a trip", zh: "去旅游", phonetic: "/ɡəʊ ɒn ə trɪp/"
+},
+{
+    en: "ice", zh: "冰", phonetic: "/aɪs/"
+},
+{
+    en: "at first", zh: "起初，开始时", phonetic: "/ət fɜːst/"
+},
+{
+    en: "fell", zh: "掉下；摔倒（fall的过去式）", phonetic: "/fel/"
+},
+{
+    en: "fall over", zh: "摔倒，跌倒", phonetic: "/fɔːl ˈəʊvə(r)/"
+},
+{
+    en: "hurt", zh: "使疼痛；使受伤", phonetic: "/hɜːt/"
+},
+{
+    en: "a lot", zh: "在很大程度上", phonetic: "/ə lɒt/"
+},
+{
+    en: "able", zh: "聪明能干的", phonetic: "/ˈeɪbl/"
+},
+{
+    en: "be able to", zh: "能够", phonetic: "/bi ˈeɪbl tə/"
+},
+{
+    en: "skate", zh: "滑冰", phonetic: "/skeɪt/"
+},
+{
+    en: "become", zh: "变成", phonetic: "/bɪˈkʌm/"
+},
+{
+    en: "gold", zh: "金子", phonetic: "/ɡəʊld/"
+},
+{
+    en: "ago", zh: "以前，以往", phonetic: "/əˈɡəʊ/"
+},
+{
+    en: "long ago", zh: "很久以前", phonetic: "/lɒŋ əˈɡəʊ/"
+},
+{
+    en: "magic", zh: "有魔力的", phonetic: "/ˈmædʒɪk/"
+},
+{
+    en: "paintbrush", zh: "画笔", phonetic: "/ˈpeɪntbrʌʃ/"
+},
+{
+    en: "woman", zh: "妇女，女性", phonetic: "/ˈwʊmən/"
+},
+{
+    en: "became", zh: "变成（become的过去式）", phonetic: "/bɪˈkeɪm/"
+},
+{
+    en: "real", zh: "真实的", phonetic: "/ˈriːəl/"
+},
+{
+    en: "bad", zh: "坏的，不好的", phonetic: "/bæd/"
+},
+{
+    en: "took", zh: "拿走（take的过去式）", phonetic: "/tʊk/"
+},
+{
+    en: "away", zh: "离去，离开", phonetic: "/əˈweɪ/"
+},
+{
+    en: "leaves", zh: "树叶", phonetic: "/liːvz/"
+},
+{
+    en: "only", zh: "只，仅仅", phonetic: "/ˈəʊnli/"
+},
+{
+    en: "painting", zh: "（一幅）画；绘画作品", phonetic: "/ˈpeɪntɪŋ/"
+},
+{
+    en: "angry", zh: "生气的，愤怒的", phonetic: "/ˈæŋɡri/"
+},
+{
+    en: "said", zh: "说（say的过去式）", phonetic: "/sed/"
+},
+{
+    en: "doll", zh: "玩偶，玩具娃娃", phonetic: "/dɒl/"
+},
+{
+    en: "matter", zh: "事情", phonetic: "/ˈmætə(r)/"
+},
+{
+    en: "lost", zh: "丢失（lose的过去式）", phonetic: "/lɒst/"
+},
+{
+    en: "found", zh: "发现（find的过去式）", phonetic: "/faʊnd/"
+},
+{
+    en: "key", zh: "钥匙", phonetic: "/kiː/"
+},
+{
+    en: "look for", zh: "寻找", phonetic: "/lʊk fɔː(r)/"
+},
+{
+    en: "when", zh: "什么时候", phonetic: "/wen/"
+},
+{
+    en: "came", zh: "来（come的过去式）", phonetic: "/keɪm/"
+},
+{
+    en: "competition", zh: "比赛", phonetic: "/ˌkɒmpəˈtɪʃn/"
+},
+{
+    en: "won", zh: "赢，获胜（win的过去式）", phonetic: "/wʌn/"
+},
+{
+    en: "gold", zh: "金制的", phonetic: "/ɡəʊld/"
+},
+{
+    en: "cup", zh: "奖杯", phonetic: "/kʌp/"
+},
+{
+    en: "flute", zh: "长笛", phonetic: "/fluːt/"
+},
+{
+    en: "practise", zh: "练习", phonetic: "/ˈpræktɪs/"
+},
+{
+    en: "took", zh: "拍摄（take的过去式）", phonetic: "/tʊk/"
+},
+{
+    en: "look", zh: "看上去……", phonetic: "/lʊk/"
+},
+{
+    en: "a lot", zh: "经常，长时间地", phonetic: "/ə lɒt/"
+},
+{
+    en: "happen", zh: "发生", phonetic: "/ˈhæpən/"
+},
+{
+    en: "fall off", zh: "从……跌落", phonetic: "/fɔːl ɒf/"
+},
+{
+    en: "bike ride", zh: "骑自行车", phonetic: "/baɪk raɪd/"
+},
+{
+    en: "thirsty", zh: "渴的", phonetic: "/ˈθɜːsti/"
+},
+{
+    en: "water", zh: "水", phonetic: "/ˈwɔːtə(r)/"
+},
+{
+    en: "watermelon", zh: "西瓜", phonetic: "/ˈwɔːtəmelən/"
+},
+{
+    en: "carried", zh: "拿；搬（carry的过去式）", phonetic: "/ˈkærid/"
+},
+{
+    en: "bump", zh: "碰，撞", phonetic: "/bʌmp/"
+},
+{
+    en: "hurt", zh: "使疼痛；使受伤（过去式）", phonetic: "/hɜːt/"
+},
+{
+    en: "knee", zh: "膝盖", phonetic: "/niː/"
+},
+{
+    en: "cut", zh: "切，割（过去式）", phonetic: "/kʌt/"
+},
+{
+    en: "finger", zh: "手指", phonetic: "/ˈfɪŋɡə(r)/"
+},
+{
+    en: "early", zh: "早", phonetic: "/ˈɜːli/"
+},
+{
+    en: "every", zh: "每个，每一", phonetic: "/ˈevri/"
+},
+{
+    en: "during", zh: "在……期间", phonetic: "/ˈdjʊərɪŋ/"
+},
+{
+    en: "computer game", zh: "计算机游戏", phonetic: "/kəmˈpjuːtə ɡeɪm/"
+},
+{
+    en: "take", zh: "服（药）", phonetic: "/teɪk/"
+},
+{
+    en: "medicine", zh: "药", phonetic: "/ˈmedsn/"
+},
+{
+    en: "a lot of", zh: "许多的", phonetic: "/ə lɒt əv/"
+},
+{
+    en: "exercise", zh: "运动，锻炼", phonetic: "/ˈeksəsaɪz/"
+},
+{
+    en: "salad", zh: "色拉，凉拌菜", phonetic: "/ˈsæləd/"
+},
+{
+    en: "healthy", zh: "有益健康的；健康的", phonetic: "/ˈhelθi/"
+},
+{
+    en: "juice", zh: "果汁", phonetic: "/dʒuːs/"
+},
+{
+    en: "before", zh: "在……之前", phonetic: "/bɪˈfɔː(r)/"
+},
+{
+    en: "after", zh: "在……之后", phonetic: "/ˈɑːftə(r)/"
+},
+{
+    en: "toilet", zh: "厕所", phonetic: "/ˈtɔɪlət/"
+},
+{
+    en: "machine", zh: "机器", phonetic: "/məˈʃiːn/"
+},
+{
+    en: "welcome", zh: "欢迎", phonetic: "/ˈwelkəm/"
+},
+{
+    en: "crisp", zh: "炸薯片", phonetic: "/krɪsp/"
+},
+{
+    en: "sir", zh: "先生", phonetic: "/sɜː(r)/"
+},
+{
+    en: "potato", zh: "马铃薯，土豆", phonetic: "/pəˈteɪtəʊ/"
+},
+{
+    en: "dangerous", zh: "危险的", phonetic: "/ˈdeɪndʒərəs/"
+},
+{
+    en: "put", zh: "放，安放，放置", phonetic: "/pʊt/"
+},
+{
+    en: "wait", zh: "等；等待", phonetic: "/weɪt/"
+},
+{
+    en: "each", zh: "各自；每个", phonetic: "/iːtʃ/"
+},
+{
+    en: "cheap", zh: "便宜的", phonetic: "/tʃiːp/"
+},
+{
+    en: "expensive", zh: "昂贵的", phonetic: "/ɪkˈspensɪv/"
+},
+{
+    en: "send", zh: "发送；寄", phonetic: "/send/"
+},
+{
+    en: "email", zh: "电子邮件", phonetic: "/ˈiːmeɪl/"
+},
+{
+    en: "cost", zh: "花费；价钱为", phonetic: "/kɒst/"
+},
+{
+    en: "hundred", zh: "一百", phonetic: "/ˈhʌndrəd/"
+},
+{
+    en: "shout", zh: "呼喊，大叫", phonetic: "/ʃaʊt/"
+},
+{
+    en: "wolf", zh: "狼", phonetic: "/wʊlf/"
+},
+{
+    en: "sheep", zh: "绵羊", phonetic: "/ʃiːp/"
+},
+{
+    en: "ran", zh: "跑（run的过去式）", phonetic: "/ræn/"
+},
+{
+    en: "once upon a time", zh: "从前", phonetic: "/wʌns əˈpɒn ə taɪm/"
+},
+{
+    en: "look after", zh: "照顾，照料", phonetic: "/lʊk ˈɑːftə(r)/"
+},
+{
+    en: "bored", zh: "厌倦的；厌烦的", phonetic: "/bɔːd/"
+},
+{
+    en: "village", zh: "乡村", phonetic: "/ˈvɪlɪdʒ/"
+},
+{
+    en: "everyone", zh: "人人，每人", phonetic: "/ˈevriwʌn/"
+},
+{
+    en: "laugh", zh: "笑", phonetic: "/lɑːf/"
+},
+{
+    en: "lie", zh: "谎话，谎言", phonetic: "/laɪ/"
+},
+{
+    en: "learnt", zh: "学习（learn的过去式）", phonetic: "/lɜːnt/"
+},
+{
+    en: "lesson", zh: "教训；一节课", phonetic: "/ˈlesn/"
+},
+{
+    en: "wouldn't", zh: "将不", phonetic: "/ˈwʊdnt/"
+},
+{
+    en: "into", zh: "进入……里面", phonetic: "/ˈɪntuː/"
+},
+{
+    en: "month", zh: "月份，月", phonetic: "/mʌnθ/"
+},
+{
+    en: "cheese", zh: "奶酪", phonetic: "/tʃiːz/"
+},
+{
+    en: "scared", zh: "惊恐的，害怕的", phonetic: "/skeəd/"
+},
+{
+    en: "run away", zh: "逃走，逃跑", phonetic: "/rʌn əˈweɪ/"
+},
+{
+    en: "concert", zh: "音乐会", phonetic: "/ˈkɒnsət/"
+},
+{
+    en: "violin", zh: "小提琴", phonetic: "/ˌvaɪəˈlɪn/"
+},
+{
+    en: "guitar", zh: "吉他", phonetic: "/ɡɪˈtɑː(r)/"
+},
+{
+    en: "nervous", zh: "紧张的", phonetic: "/ˈnɜːvəs/"
+},
+{
+    en: "end", zh: "结束", phonetic: "/end/"
+},
+{
+    en: "proud", zh: "感到自豪的，感到骄傲的", phonetic: "/praʊd/"
+},
+{
+    en: "surprise", zh: "意想不到的礼物；意外之事；惊奇", phonetic: "/səˈpraɪz/"
+},
+{
+    en: "hear", zh: "听见", phonetic: "/hɪə(r)/"
+},
+{
+    en: "special", zh: "特别的", phonetic: "/ˈspeʃl/"
+},
+{
+    en: "father's day", zh: "父亲节", phonetic: "/ˈfɑːðəz deɪ/"
+},
+{
+    en: "message", zh: "便条；信；口信", phonetic: "/ˈmesɪdʒ/"
+},
+{
+    en: "great", zh: "非常好的；令人愉快的", phonetic: "/ɡreɪt/"
+},
+{
+    en: "report", zh: "新闻报道", phonetic: "/rɪˈpɔːt/"
+},
+{
+    en: "stick", zh: "粘贴", phonetic: "/stɪk/"
+},
+{
+    en: "fantastic", zh: "极好的，极出色的", phonetic: "/fænˈtæstɪk/"
+},
+{
+    en: "fun", zh: "有趣的", phonetic: "/fʌn/"
+},
+{
+    en: "meet", zh: "与……见面", phonetic: "/miːt/"
+},
+{
+    en: "east", zh: "东；东方；东部", phonetic: "/iːst/"
+},
+{
+    en: "west", zh: "西；西方；西部", phonetic: "/west/"
+},
+{
+    en: "o'clock", zh: "……点钟", phonetic: "/əˈklɒk/"
+},
+{
+    en: "time", zh: "时间", phonetic: "/taɪm/"
+},
+{
+    en: "cartoon", zh: "动画片", phonetic: "/kɑːˈtuːn/"
+},
+{
+    en: "much", zh: "非常，很", phonetic: "/mʌtʃ/"
+},
+{
+    en: "am", zh: "上午", phonetic: "/ˌeɪ ˈem/"
+},
+{
+    en: "pm", zh: "下午", phonetic: "/ˌpiː ˈem/"
+},
+{
+    en: "best", zh: "最好的", phonetic: "/best/"
+},
+{
+    en: "north", zh: "北；北方；北部", phonetic: "/nɔːθ/"
+},
+{
+    en: "south", zh: "南；南方；南部", phonetic: "/saʊθ/"
+},
+{
+    en: "rest", zh: "休息", phonetic: "/rest/"
+},
+{
+    en: "have a rest", zh: "休息一下", phonetic: "/hæv ə rest/"
+},
+{
+    en: "country", zh: "国家", phonetic: "/ˈkʌntri/"
+},
+{
+    en: "speak", zh: "说（某种语言）", phonetic: "/spiːk/"
+},
+{
+    en: "capital", zh: "首都", phonetic: "/ˈkæpɪtl/"
+},
+{
+    en: "maybe", zh: "也许，大概", phonetic: "/ˈmeɪbi/"
+},
+{
+    en: "map", zh: "地图", phonetic: "/mæp/"
+},
+{
+    en: "because", zh: "因为", phonetic: "/bɪˈkɒz/"
+},
+{
+    en: "language", zh: "语言", phonetic: "/ˈlæŋɡwɪdʒ/"
+},
+{
+    en: "australian", zh: "澳大利亚的", phonetic: "/ɒˈstreɪliən/"
+},
+{
+    en: "kangaroo", zh: "袋鼠", phonetic: "/ˌkæŋɡəˈruː/"
+},
+{
+    en: "back", zh: "后面的", phonetic: "/bæk/"
+},
+{
+    en: "postcard", zh: "明信片", phonetic: "/ˈpəʊstkɑːd/"
+},
+{
+    en: "plan", zh: "计划", phonetic: "/plæn/"
+},
+{
+    en: "museum", zh: "博物馆", phonetic: "/mjuˈziːəm/"
+},
+{
+    en: "restaurant", zh: "餐馆，饭店", phonetic: "/ˈrestrɒnt/"
+}       
+    ],
+    5: [
+{
+    en: "for", zh: "达，计", phonetic: "/fɔː(r)/"
+},
+{
+    en: "different", zh: "不同的", phonetic: "/ˈdɪfrənt/"
+},
+{
+    en: "bench", zh: "长凳", phonetic: "/bentʃ/"
+},
+{
+    en: "then", zh: "那么，就", phonetic: "/ðen/"
+},
+{
+    en: "playground", zh: "操场，运动场", phonetic: "/ˈpleɪɡraʊnd/"
+},
+{
+    en: "spend", zh: "度过", phonetic: "/spend/"
+},
+{
+    en: "moon cake", zh: "月饼", phonetic: "/muːn keɪk/"
+},
+{
+    en: "outdoor", zh: "（在）户外的", phonetic: "/ˈaʊtdɔː(r)/"
+},
+{
+    en: "activity", zh: "活动", phonetic: "/ækˈtɪvəti/"
+},
+{
+    en: "made", zh: "做，制作（make的过去式）", phonetic: "/meɪd/"
+},
+{
+    en: "heavy", zh: "重的", phonetic: "/ˈhevi/"
+},
+{
+    en: "let", zh: "允许，让", phonetic: "/let/"
+},
+{
+    en: "sell", zh: "卖，销售", phonetic: "/sel/"
+},
+{
+    en: "sometimes", zh: "有时", phonetic: "/ˈsʌmtaɪmz/"
+},
+{
+    en: "festival", zh: "节日", phonetic: "/ˈfestɪvl/"
+},
+{
+    en: "celebrate", zh: "庆祝", phonetic: "/ˈselɪbreɪt/"
+},
+{
+    en: "october", zh: "十月", phonetic: "/ɒkˈtəʊbə(r)/"
+},
+{
+    en: "the mid-autumn festival", zh: "中秋节", phonetic: "/ðə mɪd ˈɔːtəm ˈfestɪvl/"
+},
+{
+    en: "the double ninth festival", zh: "重阳节", phonetic: "/ðə ˌdʌbl naɪnθ ˈfestɪvl/"
+},
+{
+    en: "think", zh: "思考；想，觉得", phonetic: "/θɪŋk/"
+},
+{
+    en: "flag-raising ceremony", zh: "升旗仪式", phonetic: "/flæɡ ˈreɪzɪŋ ˈserəməni/"
+},
+{
+    en: "tian'anmen square", zh: "天安门广场", phonetic: "/ˌtjænənˈmen skweə(r)/"
+},
+{
+    en: "stories", zh: "故事", phonetic: "/ˈstɔːriz/"
+},
+{
+    en: "invitation", zh: "请帖", phonetic: "/ˌɪnvɪˈteɪʃn/"
+},
+{
+    en: "tidy up", zh: "收拾，整理", phonetic: "/ˈtaɪdi ʌp/"
+},
+{
+    en: "november", zh: "十一月", phonetic: "/nəʊˈvembə(r)/"
+},
+{
+    en: "from", zh: "（表示时间）从……起", phonetic: "/frɒm/"
+},
+{
+    en: "to", zh: "直到", phonetic: "/tuː/"
+},
+{
+    en: "reply", zh: "回答，答复", phonetic: "/rɪˈplaɪ/"
+},
+{
+    en: "mine", zh: "我的", phonetic: "/maɪn/"
+},
+{
+    en: "whose", zh: "谁的", phonetic: "/huːz/"
+},
+{
+    en: "yours", zh: "你的；你们的", phonetic: "/jɔːz/"
+},
+{
+    en: "hers", zh: "她的", phonetic: "/hɜːz/"
+},
+{
+    en: "both", zh: "两……（都），两个……（都）", phonetic: "/bəʊθ/"
+},
+{
+    en: "wet", zh: "湿的", phonetic: "/wet/"
+},
+{
+    en: "that's ok", zh: "没关系", phonetic: "/ðæts əʊˈkeɪ/"
+},
+{
+    en: "take away", zh: "移走，拿走", phonetic: "/teɪk əˈweɪ/"
+},
+{
+    en: "worker", zh: "工人", phonetic: "/ˈwɜːkə(r)/"
+},
+{
+    en: "still", zh: "还，仍然", phonetic: "/stɪl/"
+},
+{
+    en: "well", zh: "好；熟练地", phonetic: "/wel/"
+},
+{
+    en: "high", zh: "高高地", phonetic: "/haɪ/"
+},
+{
+    en: "true", zh: "真实的，确实的", phonetic: "/truː/"
+},
+{
+    en: "got", zh: "得到（get的过去式）", phonetic: "/ɡɒt/"
+},
+{
+    en: "eighty", zh: "八十", phonetic: "/ˈeɪti/"
+},
+{
+    en: "point", zh: "分数", phonetic: "/pɔɪnt/"
+},
+{
+    en: "fan", zh: "狂热爱好者，迷", phonetic: "/fæn/"
+},
+{
+    en: "seventy", zh: "七十", phonetic: "/ˈsevnti/"
+},
+{
+    en: "sixty", zh: "六十", phonetic: "/ˈsɪksti/"
+},
+{
+    en: "useful", zh: "有用的", phonetic: "/ˈjuːsfl/"
+},
+{
+    en: "show", zh: "（电视或广播）节目", phonetic: "/ʃəʊ/"
+},
+{
+    en: "presenter", zh: "（电视或广播节目的）主持人", phonetic: "/prɪˈzentə(r)/"
+},
+{
+    en: "blind", zh: "失明的", phonetic: "/blaɪnd/"
+},
+{
+    en: "could", zh: "能（can的过去式）", phonetic: "/kʊd/"
+},
+{
+    en: "speak", zh: "说（某种语言）", phonetic: "/spiːk/"
+},
+{
+    en: "fire", zh: "火灾，失火", phonetic: "/ˈfaɪə(r)/"
+},
+{
+    en: "inside", zh: "在……里面", phonetic: "/ˌɪnˈsaɪd/"
+},
+{
+    en: "firefighter", zh: "消防队员", phonetic: "/ˈfaɪəfaɪtə(r)/"
+},
+{
+    en: "couldn't", zh: "不能", phonetic: "/ˈkʊdnt/"
+},
+{
+    en: "often", zh: "经常", phonetic: "/ˈɒfn/"
+},
+{
+    en: "around", zh: "围绕，环绕", phonetic: "/əˈraʊnd/"
+},
+{
+    en: "start", zh: "开始", phonetic: "/stɑːt/"
+},
+{
+    en: "line", zh: "行，排，列", phonetic: "/laɪn/"
+},
+{
+    en: "half", zh: "一半", phonetic: "/hɑːf/"
+},
+{
+    en: "past", zh: "晚于，过（几点）", phonetic: "/pɑːst/"
+},
+{
+    en: "miss", zh: "想念", phonetic: "/mɪs/"
+},
+{
+    en: "study", zh: "学习", phonetic: "/ˈstʌdi/"
+},
+{
+    en: "open", zh: "开着的", phonetic: "/ˈəʊpən/"
+},
+{
+    en: "wall", zh: "墙", phonetic: "/wɔːl/"
+},
+{
+    en: "have fun", zh: "玩得开心", phonetic: "/hæv fʌn/"
+},
+{
+    en: "break", zh: "课间休息", phonetic: "/breɪk/"
+},
+{
+    en: "nothing", zh: "没有事情，没有东西", phonetic: "/ˈnʌθɪŋ/"
+},
+{
+    en: "drank", zh: "喝，饮（drink的过去式）", phonetic: "/dræŋk/"
+},
+{
+    en: "should", zh: "应该", phonetic: "/ʃʊd/"
+},
+{
+    en: "go to bed", zh: "上床睡觉", phonetic: "/ɡəʊ tə bed/"
+},
+{
+    en: "shouldn't", zh: "不应该", phonetic: "/ˈʃʊdnt/"
+},
+{
+    en: "take down", zh: "取下，拿下", phonetic: "/teɪk daʊn/"
+},
+{
+    en: "clean", zh: "干净的", phonetic: "/kliːn/"
+},
+{
+    en: "rule", zh: "规则，规章", phonetic: "/ruːl/"
+},
+{
+    en: "kind", zh: "友好的，善意的，体贴的", phonetic: "/kaɪnd/"
+},
+{
+    en: "drive", zh: "驾驶", phonetic: "/draɪv/"
+},
+{
+    en: "drove", zh: "驾驶（drive的过去式）", phonetic: "/drəʊv/"
+},
+{
+    en: "player", zh: "演奏者", phonetic: "/ˈpleɪə(r)/"
+},
+{
+    en: "office", zh: "办公室", phonetic: "/ˈɒfɪs/"
+},
+{
+    en: "fish", zh: "捕鱼，钓鱼", phonetic: "/fɪʃ/"
+},
+{
+    en: "librarian", zh: "图书馆管理员；图书馆馆长", phonetic: "/laɪˈbreəriən/"
+},
+{
+    en: "show", zh: "给（某人）看", phonetic: "/ʃəʊ/"
+},
+{
+    en: "borrow", zh: "借入，借来", phonetic: "/ˈbɒrəʊ/"
+},
+{
+    en: "sausage", zh: "香肠", phonetic: "/ˈsɒsɪdʒ/"
+},
+{
+    en: "sandwich", zh: "三明治", phonetic: "/ˈsænwɪtʃ/"
+},
+{
+    en: "fish and chips", zh: "炸鱼加炸薯条", phonetic: "/fɪʃ ənd tʃɪps/"
+},
+{
+    en: "traditional", zh: "传统的", phonetic: "/trəˈdɪʃənl/"
+},
+{
+    en: "dish", zh: "食品，菜肴", phonetic: "/dɪʃ/"
+},
+{
+    en: "delicious", zh: "美味的", phonetic: "/dɪˈlɪʃəs/"
+},
+{
+    en: "chicken", zh: "鸡肉", phonetic: "/ˈtʃɪkɪn/"
+},
+{
+    en: "dvd", zh: "数字化视频光盘", phonetic: "/ˌdiː viː ˈdiː/"
+},
+{
+    en: "sent", zh: "寄，发送（send的过去式）", phonetic: "/sent/"
+},
+{
+    en: "american", zh: "美国的；美国人的", phonetic: "/əˈmerɪkən/"
+},
+{
+    en: "read", zh: "阅读（read的过去式）", phonetic: "/red/"
+},
+{
+    en: "interesting", zh: "令人感兴趣的；有趣的", phonetic: "/ˈɪntrəstɪŋ/"
+},
+{
+    en: "season", zh: "季节", phonetic: "/ˈsiːzn/"
+},
+{
+    en: "snow", zh: "雪", phonetic: "/snəʊ/"
+},
+{
+    en: "how much", zh: "……多少钱？", phonetic: "/haʊ mʌtʃ/"
+},
+{
+    en: "light", zh: "轻的", phonetic: "/laɪt/"
+},
+{
+    en: "sales assistant", zh: "售货员，营业员", phonetic: "/seɪlz əˈsɪstənt/"
+},
+{
+    en: "carry", zh: "提；抱；扛；背；搬", phonetic: "/ˈkæri/"
+},
+{
+    en: "pound", zh: "英镑", phonetic: "/paʊnd/"
+},
+{
+    en: "back", zh: "背，背部", phonetic: "/bæk/"
+},
+{
+    en: "over", zh: "在……的上方，在……的上面", phonetic: "/ˈəʊvə(r)/"
+},
+{
+    en: "shoulder", zh: "肩，肩膀", phonetic: "/ˈʃəʊldə(r)/"
+},
+{
+    en: "build", zh: "建造", phonetic: "/bɪld/"
+},
+{
+    en: "place", zh: "地方", phonetic: "/pleɪs/"
+},
+{
+    en: "thousand", zh: "（数字）一千", phonetic: "/ˈθaʊznd/"
+},
+{
+    en: "circle", zh: "圆，圆形", phonetic: "/ˈsɜːkl/"
+},
+{
+    en: "answer", zh: "答案", phonetic: "/ˈɑːnsə(r)/"
+},
+{
+    en: "hope", zh: "希望", phonetic: "/həʊp/"
+},
+{
+    en: "so", zh: "如此，这样", phonetic: "/səʊ/"
+},
+{
+    en: "get", zh: "到达（某地）", phonetic: "/ɡet/"
+},
+{
+    en: "hour", zh: "小时", phonetic: "/ˈaʊə(r)/"
+},
+{
+    en: "amazing", zh: "令人吃惊的", phonetic: "/əˈmeɪzɪŋ/"
+},
+{
+    en: "take", zh: "搭乘，乘坐", phonetic: "/teɪk/"
+},
+{
+    en: "short", zh: "短暂的，短期的", phonetic: "/ʃɔːt/"
+},
+{
+    en: "helicopter", zh: "直升机", phonetic: "/ˈhelɪkɒptə(r)/"
+},
+{
+    en: "evening", zh: "傍晚，晚上", phonetic: "/ˈiːvnɪŋ/"
+},
+{
+    en: "actor", zh: "演员", phonetic: "/ˈæktə(r)/"
+},
+{
+    en: "busy", zh: "忙的，忙碌的", phonetic: "/ˈbɪzi/"
+},
+{
+    en: "quarter", zh: "一刻钟", phonetic: "/ˈkwɔːtə(r)/"
+},
+{
+    en: "chinese", zh: "中国人的", phonetic: "/ˌtʃaɪˈniːz/"
+},
+{
+    en: "drew", zh: "绘画，画（draw的过去式）", phonetic: "/druː/"
+},
+{
+    en: "piece", zh: "张，片，块", phonetic: "/piːs/"
+},
+{
+    en: "painted", zh: "给……涂颜料（paint的过去式）", phonetic: "/ˈpeɪntɪd/"
+},
+{
+    en: "scissors", zh: "剪刀", phonetic: "/ˈsɪzəz/"
+},
+{
+    en: "stick", zh: "棍，棒", phonetic: "/stɪk/"
+},
+{
+    en: "tied", zh: "扎上，系上（tie的过去式）", phonetic: "/taɪd/"
+},
+{
+    en: "string", zh: "线，细绳", phonetic: "/strɪŋ/"
+},
+{
+    en: "theatre", zh: "剧院", phonetic: "/ˈθɪətə(r)/"
+},
+{
+    en: "men", zh: "男人（man的复数形式）", phonetic: "/men/"
+},
+{
+    en: "women", zh: "女人（woman的复数形式）", phonetic: "/ˈwɪmɪn/"
+},
+{
+    en: "told", zh: "口述，讲（tell的过去式）", phonetic: "/təʊld/"
+},
+{
+    en: "joke", zh: "笑话", phonetic: "/dʒəʊk/"
+},
+{
+    en: "funny", zh: "滑稽的，可笑的", phonetic: "/ˈfʌni/"
+},
+{
+    en: "show", zh: "演出，表演", phonetic: "/ʃəʊ/"
+},
+{
+    en: "put", zh: "放置（put的过去式）", phonetic: "/pʊt/"
+},
+{
+    en: "history", zh: "历史；历史学", phonetic: "/ˈhɪstri/"
+},
+{
+    en: "subject", zh: "学科，科目", phonetic: "/ˈsʌbdʒɪkt/"
+},
+{
+    en: "ticket", zh: "票", phonetic: "/ˈtɪkɪt/"
+},
+{
+    en: "passport", zh: "护照", phonetic: "/ˈpɑːspɔːt/"
+},
+{
+    en: "leave", zh: "离开，动身", phonetic: "/liːv/"
+},
+{
+    en: "july", zh: "七月", phonetic: "/dʒuˈlaɪ/"
+},
+{
+    en: "august", zh: "八月", phonetic: "/ˈɔːɡəst/"
+},
+{
+    en: "met", zh: "遇见（meet的过去式）", phonetic: "/met/"
+},
+{
+    en: "classmate", zh: "同班同学", phonetic: "/ˈklɑːsmeɪt/"
+}    
+    ],
+    6: [
+          {en:"save", zh:"储蓄，存（钱）", phonetic:"/seɪv/"},
+ {en:"spend", zh:"用（钱），花费", phonetic:"/spend/"},
+ {en:"pocket money", zh:"零花钱", phonetic:"/ˈpɒkɪt ˈmʌni/"},
+ {en:"shopkeeper", zh:"店主（复合词）", phonetic:"/ˈʃɒpkiːpə(r)/"},
+ {en:"golden touch", zh:"点石成金", phonetic:"/ˈɡəʊldən tʌtʃ/"},
+ {en:"gold", zh:"黄金；黄金制品", phonetic:"/ɡəʊld/"},
+ {en:"everything", zh:"每件事物；所有事物", phonetic:"/ˈevriθɪŋ/"},
+ {en:"smile", zh:"微笑（注：旁标 laugh 大笑）", phonetic:"/smaɪl/"},
+ {en:"clang", zh:"叮当声", phonetic:"/klæŋ/"},
+ {en:"saving", zh:"存钱", phonetic:"/ˈseɪvɪŋ/"},
+ {en:"crayon", zh:"彩色蜡笔", phonetic:"/ˈkreɪən/"},
+ {en:"surprised", zh:"吃惊的", phonetic:"/səˈpraɪzd/"},
+ {en:"peel", zh:"（水果和蔬菜的）外皮", phonetic:"/piːl/"},
+ {en:"health", zh:"健康（状况）", phonetic:"/helθ/"},
+ {en:"than", zh:"比（用于两个事物的比较，引出第二个事物）", phonetic:"/ðæn/"},
+ {en:"grey", zh:"灰色；灰色的 ", phonetic:"/ɡreɪ/"},
+ {en:"dinosaur", zh:"恐龙", phonetic:"/ˈdaɪnəsɔː(r)/"},
+ {en:"line", zh:"线，线条", phonetic:"/laɪn/"},
+ {en:"debate", zh:"讨论，辩论 ", phonetic:"/dɪˈbeɪt/"},
+ {en:"fairy tale", zh:"童话；神话 ", phonetic:"/ˈfeəri teɪl/"},
+ {en:"explore", zh:"探讨，探究 ", phonetic:"/ɪkˈsplɔː(r)/"},
+ {en:"truth", zh:"事实，真相，实情", phonetic:"/truːθ/"},
+ {en:"reason", zh:"原因，理由 ", phonetic:"/ˈriːzn/"},
+ {en:"opinion", zh:"意见，看法，主张", phonetic:"/əˈpɪnjən/"},
+ {en:"fact", zh:"事实；真相", phonetic:"/fækt/"},
+ {en:"desert", zh:"沙漠，荒漠", phonetic:"/ˈdezət/（名词）/ /dɪˈzɜːt/（动词）"},
+ {en:"grassland", zh:"草原", phonetic:"/ˈɡrɑːslænd/"},
+ {en:"lake", zh:"湖，湖泊", phonetic:"/leɪk/"},
+ {en:"natural", zh:"自然的，天然的", phonetic:"/ˈnætʃrəl/"},
+ {en:"wonder", zh:"奇迹，奇观", phonetic:"/ˈwʌndə(r)/"},
+ {en:"square kilometre", zh:"平方千米", phonetic:"/skweə ˈkɪləmiːtə(r)/"},
+ {en:"deep", zh:"深的", phonetic:"/diːp/"},
+ {en:"plateau", zh:"高原", phonetic:"/ˈplætəʊ/"},
+ {en:"waterfall", zh:"瀑布", phonetic:"/ˈwɔːtəfɔːl/"},
+ {en:"wide", zh:"……宽的", phonetic:"/waɪd/"},
+ {en:"famous", zh:"著名的，出名的", phonetic:"/ˈfeɪməs/"},
+ {en:"traveller", zh:"旅客，旅行者；经常旅行的人", phonetic:"/ˈtrævlə(r)/"},
+ {en:"interested", zh:"感兴趣的（注：图中含标 d）", phonetic:"/ˈɪntrəstɪd/"},
+ {en:"young", zh:"年幼的；年轻的", phonetic:"/jʌŋ/"},
+ {en:"invention", zh:"发明（物）", phonetic:"/ɪnˈvenʃn/"},
+ {en:"wheelchair", zh:"轮椅", phonetic:"/ˈwiːltʃeə(r)/"},
+ {en:"phone", zh:"电话", phonetic:"/fəʊn/"},
+ {en:"tooth", zh:"（复数 teeth）牙，牙齿", phonetic:"/tuːθ/"},
+ {en:"easily", zh:"容易地，轻易地", phonetic:"/ˈiːzəli/"},
+ {en:"inventor", zh:"发明者，发明家", phonetic:"/ɪnˈventə(r)/"},
+ {en:"middle", zh:"中间，中部", phonetic:"/ˈmɪdl/"},
+ {en:"bottom", zh:"底部；下端", phonetic:"/ˈbɒtəm/"},
+ {en:"fine", zh:"健康的；好的", phonetic:"/faɪn/"},
+ {en:"window", zh:"窗户", phonetic:"/ˈwɪndəʊ/"},
+ {en:"bird feeder", zh:"鸟食罐", phonetic:"/bɜːd ˈfiːdə(r)/"},
+ {en:"cloth", zh:"布料", phonetic:"/klɒθ/"},
+ {en:"string", zh:"线，细绳，带子", phonetic:"/strɪŋ/"},
+ {en:"glue", zh:"黏合，粘贴", phonetic:"/ɡluː/"},
+ {en:"fold", zh:"折叠", phonetic:"/fəʊld/"},
+ {en:"fan", zh:"扇子", phonetic:"/fæn/"},
+ {en:"instrument", zh:"乐器", phonetic:"/ˈɪnstrəmənt/"},
+ {en:"material", zh:"材料（如木材、塑料、金属等）", phonetic:"/məˈtɪəriəl/"},
+ {en:"drum", zh:"鼓", phonetic:"/drʌm/"},
+ {en:"matter", zh:"重要，要紧，有关系", phonetic:"/ˈmætə(r)/"},
+ {en:"fever", zh:"发烧，发热", phonetic:"/ˈfiːvə(r)/"},
+ {en:"runny", zh:"流鼻涕的", phonetic:"/ˈrʌni/"},
+ {en:"sore", zh:"疼痛的", phonetic:"/sɔː(r)/"},
+ {en:"throat", zh:"喉咙，咽喉", phonetic:"/θrəʊt/"},
+ {en:"headache", zh:"头痛", phonetic:"/ˈhedeɪk/"},
+ {en:"toothache", zh:"牙痛", phonetic:"/ˈtuːθeɪk/"},
+ {en:"flu", zh:"流行性感冒，流感", phonetic:"/fluː/"},
+ {en:"virus", zh:"病毒", phonetic:"/ˈvaɪrəs/"},
+ {en:"blackboard", zh:"黑板", phonetic:"/ˈblækbɔːd/"},
+ {en:"dark", zh:"昏暗的；暗处", phonetic:"/dɑːk/"},
+ {en:"gladly", zh:"高兴地，快乐地", phonetic:"/ˈɡlædli/"},
+ {en:"view", zh:"视野；视线", phonetic:"/vjuː/"},
+ {en:"bridge", zh:"桥，桥梁", phonetic:"/brɪdʒ/"},
+ {en:"neck", zh:"颈，脖子", phonetic:"/nek/"},
+ {en:"luck", zh:"好运，幸运", phonetic:"/lʌk/"},
+ {en:"speak", zh:"会说，会讲（某种语言）", phonetic:"/spiːk/"},
+ {en:"April", zh:"四月", phonetic:"/ˈeɪprəl/"},
+ {en:"splash", zh:"溅湿，往……上泼", phonetic:"/splæʃ/"},
+ {en:"cultural", zh:"文化的；文化上的", phonetic:"/ˈkʌltʃərəl/"},
+ {en:"pretty", zh:"好看的", phonetic:"/ˈprɪti/"},
+    ]
+};
+
+// ========== 游戏状态 ==========
+let state = {
+    grade: 6,
+    level: 1,
+    score: 0,
+    gold: parseInt(localStorage.getItem('moleGold')) || 0,
+    highScore: parseInt(localStorage.getItem('moleHighScore')) || 0,
+    combo: 0,
+    maxCombo: 0,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    wrongWords: JSON.parse(localStorage.getItem('moleWrongWords')) || [],
+    currentWord: null,
+    correctIndex: -1,
+    moleCount: 4,
+    timePerQuestion: 6.5,
+    skinIndex: 0,
+    gameActive: false,
+    startTime: 0,
+    questionTimer: null,
+    moleTimers: [],
+    usedWords: []
+};
+
+// ========== 关卡配置 ==========
+const levelConfig = {
+    1: { moles: 4, time: 6.5, label: "第1关: 4只地鼠 6.5秒" },
+    2: { moles: 5, time: 5.2, label: "第2关: 5只地鼠 5.2秒" },
+    3: { moles: 5, time: 4.2, label: "第3关: 5只地鼠 4.2秒" }
+};
+
+// ========== DOM元素 ==========
+const board = document.getElementById('gameBoard');
+const currentWordEl = document.getElementById('currentWord');
+const currentPhoneticEl = document.getElementById('currentPhonetic');
+const startBtn = document.getElementById('startBtn');
+const soundBtn = document.getElementById('soundBtn');
+const goldEl = document.getElementById('gold');
+const highScoreEl = document.getElementById('highScore');
+const comboEl = document.getElementById('combo');
+const accuracyEl = document.getElementById('accuracy');
+const elapsedEl = document.getElementById('elapsed');
+const timerFill = document.getElementById('timerFill');
+const progressFill = document.getElementById('progressFill');
+const celebrationEl = document.getElementById('celebration');
+
+// ========== 初始化9个洞 ==========
+for(let i=0; i<9; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.innerHTML = `<div class="mole skin-${i%9}" data-index="${i}">
+        <div class="mole-sign"></div>
+        <div class="mole-body">
+            <div class="mole-hat"></div>
+            <div class="mole-face">
+                <div class="mole-eye left"></div>
+                <div class="mole-eye right"></div>
+                <div class="mole-nose"></div>
+                <div class="mole-mouth"></div>
+                <div class="mole-cheek left"></div>
+                <div class="mole-cheek right"></div>
+            </div>
+        </div>
+    </div>`;
+    hole.addEventListener('click', () => handleMoleClick(i));
+    hole.addEventListener('touchstart', (e) => {
+    e.preventDefault(); // 防止双击触发
+    handleMoleClick(i);
+});
+    board.appendChild(hole);
+}
+
+// ========== 语音合成（离线） ==========
+function speakWord(text) {
+    if ('speechSynthesis' in window) {
+        try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.85;
+            utter.pitch = 1.1;
+            window.speechSynthesis.speak(utter);
+        } catch(e) {
+            console.log('语音播放失败，但不影响游戏');
+        }
+    }
+}
+
+// ========== 游戏逻辑 ==========
+function getAvailableWords() {
+    return wordBank[state.grade].filter(w => !state.usedWords.includes(w.en));
+}
+
+function pickRandomWord() {
+    let available = getAvailableWords();
+    if(available.length < state.moleCount) {
+        state.usedWords = [];
+        available = wordBank[state.grade];
+    }
+    const idx = Math.floor(Math.random() * available.length);
+    return available[idx];
+}
+
+function generateOptions(correctWord) {
+    const options = [correctWord];
+    const allWords = wordBank[state.grade].filter(w => w.en !== correctWord.en);
+    while(options.length < state.moleCount && allWords.length > 0) {
+        const idx = Math.floor(Math.random() * allWords.length);
+        options.push(allWords.splice(idx, 1)[0]);
+    }
+    // 打乱顺序
+    for(let i = options.length-1; i>0; i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [options[i], options[j]] = [options[j], options[i]];
+    }
+    return options;
+}
+
+function showMoles(options) {
+    // 先全部收回
+    document.querySelectorAll('.mole').forEach(m => m.classList.remove('up'));
+    
+    // 随机选择洞
+    const holes = Array.from({length:9}, (_,i)=>i);
+    for(let i=holes.length-1; i>0; i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [holes[i], holes[j]] = [holes[j], holes[i]];
+    }
+    
+    const activeHoles = holes.slice(0, state.moleCount);
+    activeHoles.forEach((holeIdx, i) => {
+        const mole = document.querySelector(`.mole[data-index="${holeIdx}"]`);
+        mole.querySelector('.mole-sign').textContent = options[i].zh;
+        mole.className = `mole skin-${state.skinIndex} up`;
+        mole.dataset.index = holeIdx;
+        mole.dataset.word = options[i].en;
+        mole.dataset.correct = (options[i].en === state.currentWord.en) ? 'true' : 'false';
+    });
+    state.correctIndex = activeHoles.findIndex(h => {
+        const m = document.querySelector(`.mole[data-index="${h}"]`);
+        return m.dataset.correct === 'true';
+    });
+}
+
+function nextQuestion() {
+    if(!state.gameActive) return;
+    
+    state.currentWord = pickRandomWord();
+    state.usedWords.push(state.currentWord.en);
+    
+    currentWordEl.textContent = state.currentWord.en.toLowerCase();
+    currentPhoneticEl.textContent = state.currentWord.phonetic;
+    
+    // 自动朗读
+    setTimeout(() => {
+    try { speakWord(state.currentWord.en); } catch(e) {}
+}, 300);
+    
+    const options = generateOptions(state.currentWord);
+    showMoles(options);
+    
+    // 计时器
+    let timeLeft = state.timePerQuestion;
+    timerFill.style.transition = 'none';
+    timerFill.style.width = '100%';
+    setTimeout(() => {
+        timerFill.style.transition = `width ${state.timePerQuestion}s linear`;
+        timerFill.style.width = '0%';
+    }, 50);
+    
+    clearTimeout(state.questionTimer);
+    state.questionTimer = setTimeout(() => {
+        // 时间到，算错
+        handleTimeout();
+    }, state.timePerQuestion * 1000);
+}
+
+function handleTimeout() {
+    if(!state.gameActive) return;
+    state.totalAnswered++;
+    state.combo = 0;
+    comboEl.textContent = state.combo;
+    addWrongWord(state.currentWord);
+    showFeedback(false, '⏰ 时间到!');
+    setTimeout(nextQuestion, 800);
+}
+
+function handleMoleClick(holeIdx) {
+    if(!state.gameActive) return;
+    const mole = document.querySelector(`.mole[data-index="${holeIdx}"]`);
+    if(!mole || !mole.classList.contains('up')) return;
+    
+    clearTimeout(state.questionTimer);
+    state.totalAnswered++;
+    
+    const isCorrect = mole.dataset.correct === 'true';
+    if(isCorrect) {
+        state.totalCorrect++;
+        state.combo++;
+        if(state.combo > state.maxCombo) state.maxCombo = state.combo;
+        
+        // 连击倍数
+        let multiplier = 1;
+        if(state.combo >= 6) multiplier = 3;
+        else if(state.combo >= 3) multiplier = 2;
+        
+        const points = 10 * multiplier;
+        state.score += points;
+        state.gold += points;
+        localStorage.setItem('moleGold', state.gold);
+        if(state.score > state.highScore) {
+            state.highScore = state.score;
+            localStorage.setItem('moleHighScore', state.highScore);
+        }
+        
+        showFeedback(true, multiplier > 1 ? `🔥 x${multiplier}! +${points}` : `⭐ +${points}`);
+        createFloatingScore(`+${points}`, mole);
+    } else {
+        state.combo = 0;
+        const wrongWord = wordBank[state.grade].find(w => w.en === mole.dataset.word);
+        addWrongWord(state.currentWord);
+        showFeedback(false, `❌ 正确答案: ${state.currentWord.zh}`);
+    }
+    
+    updateStats();
+    mole.classList.remove('up');
+    
+    // 检查是否完成一轮（10题）
+    if(state.totalAnswered >= 10) {
+        checkLevelComplete();
+    } else {
+        setTimeout(nextQuestion, 600);
+    }
+}
+
+function showFeedback(isCorrect, text) {
+    const effect = document.createElement('div');
+    effect.className = 'hit-effect';
+    effect.textContent = text;
+    effect.style.color = isCorrect ? '#56ab2f' : '#ff416c';
+    document.querySelector('.game-board').appendChild(effect);
+    setTimeout(() => effect.remove(), 600);
+}
+
+function createFloatingScore(text, mole) {
+    const rect = mole.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'floating-score';
+    el.textContent = text;
+    el.style.left = rect.left + rect.width/2 + 'px';
+    el.style.top = rect.top + 'px';
+    el.style.color = '#ffd700';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+}
+
+function addWrongWord(word) {
+    if(!state.wrongWords.find(w => w.en === word.en)) {
+        state.wrongWords.push(word);
+        localStorage.setItem('moleWrongWords', JSON.stringify(state.wrongWords));
+        document.getElementById('wrongCount').textContent = state.wrongWords.length;
+    }
+}
+
+function checkLevelComplete() {
+    state.gameActive = false;
+    const accuracy = state.totalCorrect / state.totalAnswered;
+    
+    if(accuracy >= 0.7) {
+        // 通关
+        if(state.level < 3) {
+            showModal(`
+                <h2>🎉 恭喜通关！</h2>
+                <p>正确率: ${(accuracy*100).toFixed(0)}%</p>
+                <p>得分: ${state.score}</p>
+                <p>最高连击: ${state.maxCombo}</p>
+                <button class="btn btn-primary" onclick="nextLevel()">下一关 ➡️</button>
+                <button class="btn btn-warning" onclick="closeModal()">继续练习</button>
+            `);
+            celebrate();
+        } else {
+            showModal(`
+                <h2>🏆 全部通关！你是单词大师！</h2>
+                <p>总得分: ${state.score}</p>
+                <p>正确率: ${(accuracy*100).toFixed(0)}%</p>
+                <p>最高连击: ${state.maxCombo}</p>
+                <button class="btn btn-primary" onclick="restartGame()">再玩一次</button>
+            `);
+            celebrate();
+        }
+    } else {
+        showModal(`
+            <h2>😢 未达标</h2>
+            <p>正确率需要达到70%才能解锁下一关</p>
+            <p>你的正确率: ${(accuracy*100).toFixed(0)}%</p>
+            <button class="btn btn-primary" onclick="restartLevel()">重新挑战</button>
+            <button class="btn btn-warning" onclick="closeModal()">查看错词</button>
+        `);
+    }
+}
+
+function celebrate() {
+    const colors = ['#ff6b6b','#ffd93d','#56ab2f','#36d1dc','#ff9a9e','#a8edea'];
+    for(let i=0; i<50; i++) {
+        setTimeout(() => {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random()*100 + '%';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+            confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+            confetti.style.width = (5+Math.random()*10) + 'px';
+            confetti.style.height = confetti.style.width;
+            celebrationEl.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 3000);
+        }, i*50);
+    }
+}
+
+function updateStats() {
+    goldEl.textContent = state.gold;
+    highScoreEl.textContent = state.highScore;
+    comboEl.textContent = state.combo;
+    const acc = state.totalAnswered > 0 ? Math.round(state.totalCorrect/state.totalAnswered*100) : 0;
+    accuracyEl.textContent = acc;
+    const elapsed = Math.floor((Date.now() - state.startTime)/1000);
+    elapsedEl.textContent = elapsed;
+    progressFill.style.width = (state.totalAnswered/10 * 100) + '%';
+}
+
+// ========== 控制按钮 ==========
+startBtn.addEventListener('click', () => {
+    if(state.gameActive) {
+        state.gameActive = false;
+        startBtn.textContent = '🎮 开始游戏';
+        document.querySelectorAll('.mole').forEach(m => m.classList.remove('up'));
+    } else {
+        startGame();
+    }
+});
+
+function startGame() {
+    state.gameActive = true;
+    state.score = 0;
+    state.combo = 0;
+    state.totalAnswered = 0;
+    state.totalCorrect = 0;
+    state.maxCombo = 0;
+    state.usedWords = [];
+    state.startTime = Date.now();
+    state.moleCount = levelConfig[state.level].moles;
+    state.timePerQuestion = levelConfig[state.level].time;
+    startBtn.textContent = '⏹ 停止';
+    updateStats();
+    nextQuestion();
+    // 更新计时
+    if(state.elapsedInterval) clearInterval(state.elapsedInterval);
+    state.elapsedInterval = setInterval(updateStats, 1000);
+}
+
+function nextLevel() {
+    closeModal();
+    state.level++;
+    updateLevelDots();
+    startGame();
+}
+
+function restartLevel() {
+    closeModal();
+    startGame();
+}
+
+function restartGame() {
+    closeModal();
+    state.level = 1;
+    updateLevelDots();
+    startGame();
+}
+
+function updateLevelDots() {
+    for(let i=1; i<=3; i++) {
+        const dot = document.getElementById('level'+i);
+        dot.className = 'level-dot';
+        if(i < state.level) dot.classList.add('completed');
+        else if(i === state.level) dot.classList.add('current');
+        else dot.classList.add('locked');
+    }
+}
+
+soundBtn.addEventListener('click', () => {
+    if(state.currentWord) speakWord(state.currentWord.en);
+});
+
+// 年级切换
+document.querySelectorAll('.grade-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.grade = parseInt(btn.dataset.grade);
+        state.level = 1;
+        updateLevelDots();
+    });
+});
+
+// 皮肤切换
+document.getElementById('skinBtn').addEventListener('click', () => {
+    showModal(`
+        <h2>🎨 选择地鼠皮肤</h2>
+        <div class="skin-selector">
+            ${Array.from({length:9}, (_,i) => `<div class="skin-option ${i===state.skinIndex?'active':''}" onclick="changeSkin(${i})"></div>`).join('')}
+        </div>
+        <button class="btn btn-warning" onclick="closeModal()">确定</button>
+    `);
+});
+
+// 错词本
+document.getElementById('wrongBtn').addEventListener('click', () => {
+    const list = state.wrongWords.length > 0 
+        ? state.wrongWords.map(w => `<div class="wrong-item">${w.en} - ${w.zh} ${w.phonetic}</div>`).join('')
+        : '<p>暂无错词，太棒了！</p>';
+    showModal(`
+        <h2>📝 错词本</h2>
+        <div class="wrong-list">${list}</div>
+        <button class="btn btn-danger" onclick="clearWrongWords()">清空错词本</button>
+        <button class="btn btn-warning" onclick="closeModal()">关闭</button>
+    `);
+});
+
+// 帮助
+document.getElementById('helpBtn').addEventListener('click', () => {
+    showModal(`
+        <h2>❓ 游戏说明</h2>
+        <p>📖 看英文单词，听发音，点击对应中文意思的地鼠</p>
+        <p>🔥 连对3题得分翻倍，连对6题三倍！</p>
+        <p>⏱ 每关时间有限，注意速度</p>
+        <p>🏆 正确率70%以上解锁下一关</p>
+        <p>📝 答错的词会自动加入错词本</p>
+        <p>🎨 可以切换地鼠皮肤哦</p>
+        <button class="btn btn-primary" onclick="closeModal()">知道了</button>
+    `);
+});
+
+// ========== 模态框 ==========
+function showModal(content) {
+    closeModal();
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.id = 'modalOverlay';
+    overlay.innerHTML = `<div class="modal">${content}</div>`;
+    overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
+    document.body.appendChild(overlay);
+}
+
+function closeModal() {
+    const modal = document.getElementById('modalOverlay');
+    if(modal) modal.remove();
+}
+
+function changeSkin(index) {
+    state.skinIndex = index;
+    document.querySelectorAll('.skin-option').forEach((opt, i) => {
+        opt.classList.toggle('active', i === index);
+    });
+    // 更新当前显示的地鼠
+    document.querySelectorAll('.mole').forEach(m => {
+        m.className = m.className.replace(/skin-\d/, `skin-${index}`);
+    });
+}
+
+function clearWrongWords() {
+    state.wrongWords = [];
+    localStorage.removeItem('moleWrongWords');
+    document.getElementById('wrongCount').textContent = '0';
+    showModal('<h2>✅ 已清空</h2><button class="btn btn-warning" onclick="closeModal()">确定</button>');
+}
+
+// 初始化
+goldEl.textContent = state.gold;
+highScoreEl.textContent = state.highScore;
+document.getElementById('wrongCount').textContent = state.wrongWords.length;
+updateLevelDots();
+
+// 自动朗读当前词（如果有的话）
+setInterval(() => {
+    if(state.gameActive && state.currentWord) {
+        // 已经在nextQuestion中处理了
+    }
+}, 100);
+</script>
+</body>
+</html>
